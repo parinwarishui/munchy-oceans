@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munchy Oceans: a guide to the code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --abyss:#08192a; --sea:#0e2a40; --sea2:#143a57; --shoal:#1d4d70; --line:#2a5d82;
+  --ink:#eaf3f8; --muted:#a5bfd0; --route:#ffd24a; --coral:#ff7a59; --kelp:#5fd3a0;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --display: "Lilita One", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --body: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:radial-gradient(1200px 700px at 80% -10%, #1b4a6e 0%, transparent 60%), var(--abyss);color:var(--ink);font:17px/1.6 var(--body)}
+a{color:var(--route)}
+:focus-visible{outline:3px solid var(--route);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:var(--display);font-weight:400;letter-spacing:.01em;line-height:1.15}
+h1{font-size:clamp(2.4rem,5vw,3.6rem);margin:.2em 0 .3em;text-shadow:0 3px 0 #04101c}
+h2{font-size:2rem;margin:0 0 .4em}
+h3{font-size:1.25rem;margin:1.4em 0 .4em}
+p{max-width:68ch}
+code{font-family:var(--mono);font-size:.88em;background:#0a2236;border:1px solid #1e4766;border-radius:5px;padding:.05em .35em}
+pre{font-family:var(--mono);font-size:.82rem;line-height:1.5;background:#071a2a;border:1px solid #1e4766;border-radius:10px;padding:14px 16px;overflow:auto;margin:.8em 0}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;max-width:1240px;margin:0 auto;padding:32px 28px 120px}
+/* the nav is a ship's route with level dots, like the game's home chart */
+nav.route{position:sticky;top:24px;align-self:start;padding-left:6px}
+nav.route .brand{font-family:var(--display);font-size:1.5rem;margin-bottom:18px;display:block;text-decoration:none;color:var(--ink)}
+nav.route ol{list-style:none;margin:0;padding:0;position:relative}
+nav.route ol::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;border-left:3px dashed var(--route);opacity:.55}
+nav.route li a{display:flex;align-items:center;gap:12px;padding:7px 0;color:var(--muted);text-decoration:none;font-weight:600}
+nav.route li a .dot{flex:none;width:25px;height:25px;border-radius:50%;background:#fff6d6;color:#1a2b3c;border:2px solid var(--route);display:grid;place-items:center;font:800 .72rem var(--body);position:relative;z-index:1}
+nav.route li a.on{color:var(--ink)}
+nav.route li a.on .dot{background:var(--route);box-shadow:0 0 0 5px rgba(255,210,74,.2)}
+main section{padding:28px 0 36px;border-bottom:1px solid #18405f}
+main section:last-child{border-bottom:0}
+.lede{font-size:1.15rem;color:#d4e6f1}
+.note{color:var(--muted);font-size:.95rem}
+.run{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+.run pre{margin:0;flex:1 1 300px}
+/* explorer */
+.explorer{display:grid;grid-template-columns:minmax(220px,300px) 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sea);min-height:460px}
+.tree{background:#0b2438;padding:10px 6px;overflow:auto;max-height:560px;font-size:.92rem}
+.tree button{all:unset;display:flex;justify-content:space-between;gap:8px;width:calc(100% - 12px);padding:4px 8px;border-radius:6px;cursor:pointer;color:#cfe2ee;font-family:var(--mono);font-size:.8rem}
+.tree button:hover{background:#133652}
+.tree button[aria-selected="true"]{background:var(--route);color:#1b2a36}
+.tree .folder{font-family:var(--display);color:var(--route);padding:10px 8px 2px;font-size:.95rem;letter-spacing:.02em}
+.tree .lines{opacity:.6}
+.detail{padding:22px 26px}
+.detail .path{font-family:var(--mono);color:var(--route);font-size:.95rem}
+.detail .desc{white-space:pre-line;margin:.6em 0 1em}
+.detail .tip{background:#123450;border-left:4px solid var(--kelp);padding:10px 14px;border-radius:0 8px 8px 0}
+.meter{height:6px;background:#0a2236;border-radius:3px;margin:6px 0 14px;max-width:320px}
+.meter i{display:block;height:100%;background:var(--route);border-radius:3px}
+/* stepper */
+.frame{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:22px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:.82rem}
+.steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#16405f;color:#cfe2ee;font:800 .7rem var(--body)}
+.steps li.on{background:#16405f;color:var(--ink)}
+.steps li.on::before{background:var(--route);color:#1b2a36}
+.stepcard{background:var(--sea);border:1px solid var(--line);border-radius:14px;padding:20px 22px;position:sticky;top:24px}
+.stepcard .file{font-family:var(--mono);color:var(--route);font-size:.85rem}
+.controls{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button.btn{font:800 .95rem var(--body);border:0;border-radius:10px;padding:9px 16px;background:var(--route);color:#1b2a36;cursor:pointer}
+button.btn.ghost{background:#16405f;color:var(--ink)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.pipe button{all:unset;cursor:pointer;background:var(--sea);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.pipe button[aria-pressed="true"]{border-color:var(--route);background:#16405f}
+.pipe b{display:block;font-family:var(--display);font-weight:400;font-size:1.05rem}
+.pipe small{color:var(--muted);font-family:var(--mono);font-size:.74rem}
+.pipe button:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--route);font-weight:800}
+/* fish lab */
+.lab{display:grid;grid-template-columns:1fr minmax(260px,330px);gap:20px;background:var(--sea);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tank{background:linear-gradient(#2a7fb0,#13496f 60%,#0d3350);border-radius:12px;position:relative;overflow:hidden}
+.tank canvas{display:block;width:100%;height:auto}
+.knobs label{display:block;font-weight:800;font-size:.85rem;margin:10px 0 4px;color:#d4e6f1}
+.knobs{min-width:0}
+.lab>*{min-width:0}
+.knobs select,.knobs input[type=number]{width:100%;font:600 .95rem var(--body);padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#0b2438;color:var(--ink)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.swatches label{margin:0;font-weight:600;font-size:.78rem;color:var(--muted);text-align:center}
+.swatches input{width:100%;height:38px;border:0;border-radius:8px;padding:0;background:none;cursor:pointer}
+.palchips{display:flex;flex-wrap:wrap;gap:6px}
+.palchips button{all:unset;cursor:pointer;font:700 .78rem var(--body);padding:4px 10px;border-radius:999px;background:#16405f}
+.palchips button[aria-pressed="true"]{background:var(--route);color:#1b2a36}
+.role{display:inline-block;font:800 .72rem var(--body);padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.role.starter{background:#2d6b4f;color:#d9ffe9}.role.middle{background:#2b4f7a;color:#dbeaff}.role.shark{background:#7a3b33;color:#ffe3dc}.role.whale{background:#3b2f6b;color:#e8e1ff}.role.special{background:#7a6420;color:#fff3c4}
+/* checker */
+.checker{background:var(--sea);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.checker input{width:100%;font:600 1rem var(--mono);padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:#0b2438;color:var(--ink)}
+.checker label{font-weight:800;font-size:.85rem;display:block;margin:10px 0 4px}
+.verdict{list-style:none;padding:0;margin:14px 0 0}
+.verdict li{padding:6px 10px;border-radius:8px;margin:4px 0}
+.verdict .ok{background:#123f33;color:#c9f7e1}
+.verdict .bad{background:#4a2321;color:#ffd9d0}
+table.rules{border-collapse:collapse;width:100%;margin:12px 0;font-size:.95rem}
+table.rules td,table.rules th{border-bottom:1px solid #1e4766;padding:8px 10px;text-align:left;vertical-align:top}
+table.rules th{color:var(--muted);font-weight:800}
+/* recipes + glossary */
+details{background:var(--sea);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 18px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;padding:14px 0;font-weight:800;font-size:1.05rem}
+summary small{font-family:var(--mono);color:var(--route);font-weight:600;margin-left:8px;font-size:.78rem}
+dl.gloss{display:grid;grid-template-columns:minmax(140px,200px) 1fr;gap:10px 20px}
+dl.gloss dt{font-weight:800;color:var(--route)}
+dl.gloss dd{margin:0;color:#d4e6f1}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;gap:12px;padding:16px}
+  nav.route{position:static}
+  nav.route ol{display:flex;flex-wrap:wrap;gap:4px 14px}
+  nav.route ol::before{display:none}
+  .explorer,.frame,.lab{grid-template-columns:1fr}
+  .pipe{grid-template-columns:1fr 1fr}
+  .pipe button:not(:last-child)::after{display:none}
+  .stepcard{position:static}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="route" aria-label="Sections">
+  <a class="brand" href="#start">Munchy Oceans</a>
+  <ol>
+    <li><a href="#start"><span class="dot">1</span>Start here</a></li>
+    <li><a href="#map"><span class="dot">2</span>Map of the code</a></li>
+    <li><a href="#frame"><span class="dot">3</span>One frame</a></li>
+    <li><a href="#journey"><span class="dot">4</span>A level's journey</a></li>
+    <li><a href="#lab"><span class="dot">5</span>Fish lab</a></li>
+    <li><a href="#chain"><span class="dot">6</span>Food chain rules</a></li>
+    <li><a href="#recipes"><span class="dot">7</span>Recipes</a></li>
+    <li><a href="#words"><span class="dot">8</span>Words you'll see</a></li>
+  </ol>
+</nav>
+<main>
+<section id="start">
+  <h1>How Munchy Oceans works</h1>
+  <p class="lede">This guide walks through the code of Munchy Oceans for someone new to JavaScript. You don't need to read every file. Most changes you'll want (a new fish, a new level, different colours) happen in two or three small, well-commented files.</p>
+  <div class="run">
+    <pre># once, to download the libraries
+npm install
+
+# run the game; it reloads when you save a file
+npm run dev</pre>
+    <pre># open in the browser
+http://localhost:5173
+
+# extra tools in the browser console
+http://localhost:5173/?debug</pre>
+  </div>
+  <p>The code is <b>TypeScript</b>: JavaScript plus labels that say what kind of value something is (<code>size: number</code>, <code>name: string</code>). The labels catch mistakes before you run the game. If you know JavaScript, you can read it. The 3D drawing uses <b>three.js</b>, and <b>Vite</b> serves and bundles the files.</p>
+  <p class="note">Tip: every file starts with a short comment saying what it's for. When you're lost, read the top of the file.</p>
+</section>
+
+<section id="map">
+  <h2>Map of the code</h2>
+  <p>Click a file to see what it does and when you'd open it. The bar shows its size: longer files do more, and you'll rarely need the longest ones.</p>
+  <div class="explorer">
+    <div class="tree" role="listbox" aria-label="Files" id="tree"></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="frame">
+  <h2>One frame</h2>
+  <p>A game is a loop. About 60 times a second the browser calls <code>loop()</code> in <code>game/Game.ts</code>, which calls <code>step(dt)</code>. Here <code>dt</code> is the time since the last frame, in seconds. <code>step</code> runs every system in the same order each time. Step through one frame:</p>
+  <div class="frame">
+    <ol class="steps" id="steps"></ol>
+    <div class="stepcard" id="stepcard" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="journey">
+  <h2>A level's journey</h2>
+  <p>How a short line in a table becomes a playable level. Click each stage.</p>
+  <div class="pipe" id="pipe"></div>
+  <div id="pipeDetail" aria-live="polite"></div>
+</section>
+
+<section id="lab">
+  <h2>Fish lab</h2>
+  <p>Every fish is three separate parts: a <b>body template</b> (shape, tail, fins), a <b>pattern</b> (where colours go) and a <b>palette</b> (the four colours). This is a flat preview of how the game paints them, and the box underneath gives you the code to paste into <code>fish/catalog.ts</code>.</p>
+  <div class="lab">
+    <div>
+      <div class="tank"><canvas id="tank" width="760" height="360" aria-label="Preview of the fish"></canvas></div>
+      <pre id="labCode"></pre>
+    </div>
+    <div class="knobs">
+      <label for="labFish">Start from</label>
+      <select id="labFish"></select>
+      <label>Palette</label>
+      <div class="palchips" id="labPals"></div>
+      <label for="labShape">Body shape</label>
+      <select id="labShape"></select>
+      <label for="labPattern">Pattern</label>
+      <select id="labPattern"></select>
+      <label for="labTail">Tail</label>
+      <select id="labTail"></select>
+      <label for="labDorsal">Top fin</label>
+      <select id="labDorsal"></select>
+      <label for="labStripes">Stripes (for bars and bands)</label>
+      <input id="labStripes" type="number" min="2" max="14" value="5">
+      <label>Colours</label>
+      <div class="swatches">
+        <label>base<input type="color" id="cBase"></label>
+        <label>belly<input type="color" id="cBelly"></label>
+        <label>accent<input type="color" id="cAccent"></label>
+        <label>fin<input type="color" id="cFin"></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="chain">
+  <h2>Food chain rules</h2>
+  <p>A level lists the fish you eat, smallest first (one <b>tier</b> each), then the fish to avoid. Each fish in the catalog has a <b>role</b> that decides where it may go. The game checks these rules for every level, built-in or custom. <code>checkFoodChain()</code> in <code>levels/schema.ts</code> does the checking.</p>
+  <table class="rules">
+    <tr><th>Role</th><th>Fish</th><th>Allowed</th></tr>
+    <tbody id="roleRows"></tbody>
+  </table>
+  <p>Also: only one tier per level may hold two fish, and the same fish may appear twice only in the same tier, in different palettes. Try it below. Use <code>fish:palette</code> for a palette and <code>[a, b]</code> for two fish sharing a tier.</p>
+  <div class="checker">
+    <label for="chainIn">Fish you eat, smallest first</label>
+    <input id="chainIn" value="[boxfish, boxfish:blue], wrasse, parrotfish" spellcheck="false">
+    <label for="apexIn">Fish to avoid</label>
+    <input id="apexIn" value="leopard" spellcheck="false">
+    <ul class="verdict" id="verdict" aria-live="polite"></ul>
+  </div>
+</section>
+
+<section id="recipes">
+  <h2>Recipes</h2>
+  <p>Common changes, step by step. Save the file and the game reloads by itself (with <code>npm run dev</code> running).</p>
+  <div id="recipeList"></div>
+</section>
+
+<section id="words">
+  <h2>Words you'll see</h2>
+  <dl class="gloss" id="gloss"></dl>
+</section>
+</main>
+</div>
+
+<script>
+const DATA = {"files": [{"path": "app.ts", "lines": 29, "desc": "Shared app state: the things every screen needs to reach (the game, the HUD,\nthe list of levels, saved progress, and the level being played right now).\nmain.ts fills it in at startup."}, {"path": "debug.ts", "lines": 66, "desc": "DEBUG TOOLS (only with ?debug in the URL, or on the dev server).\nOpen the browser console and try:\n  reef                      the live Game object (reef.score, reef.npcs...)\n  reefCheat.bubble('rampage')   grab any power-up\n  reefCheat.win()           finish the level\n  reefCheat.fish('boxfish', 0, 0)   spawn a fish of that species id at x, y\n  reefGallery()             every fish in every palette, to scale\n  reefSizes()               how long and tall each fish is at size 1\n  reefExport(3)             level 3 as JSON text, to start a custom level from\nIn a level, press H to show hitboxes."}, {"path": "fish/catalog.ts", "lines": 558, "desc": "THE FISH CATALOG: every fish in the game, in one place.\n\nEach entry says:\n  name     - what players see\n  role     - where it may appear in a food chain (see FishRole in types.ts)\n  body     - the 3D shape (a body template)\n  pattern  - how colour is laid out (see patterns.ts)\n  palettes - named colour sets. 'default' is required; other palettes only\n             list the colours they change. Levels pick one with \"palette\".\n  swim     - default behaviour and speed when the fish shows up in a level\n  trait    - optional special ability\n\nTo ADD A FISH: copy an entry that looks similar, rename it, tweak it. It is\nimmediately usable in levels (for example \"look\": \"myfish\").\nTo ADD A COLOUR VARIANT: add a palette, e.g. palettes: { ..., blue: { base: '#2f6fd6' } },\nthen use \"look\": \"boxfish\", \"palette\": \"blue\" in a level."}, {"path": "fish/extras.ts", "lines": 149, "desc": "HEAD EXTRAS: optional parts added to the front of a fish.\n\nEach `if` block below adds one extra (see the Extra type in types.ts) when\nthe fish lists it in body.extras. To ADD AN EXTRA: add its name to Extra,\nthen add a block here that builds some meshes and adds them to `yaw`."}, {"path": "fish/fins.ts", "lines": 223, "desc": "FINS AND TAILS: flat low-poly polygons stuck onto the body.\n\nCoordinates are in \"body units\": x runs from -1 (tail) to +1 (snout), and\ntop(x) / bot(x) give the body's upper and lower edge at that x.\nThe `switch` statements pick a fin layout by name (see DorsalKind and\nTailKind in types.ts). Body-hugging extras (lionfish spines, tuna finlets,\npufferfish spikes) are drawn here too because they sit on the body edge."}, {"path": "fish/icons.ts", "lines": 55, "desc": "FISH ICONS: renders small side-view pictures of fish for the menus and HUD."}, {"path": "fish/mesh.ts", "lines": 59, "desc": "MESH HELPERS: small tools shared by every part of the fish builder.\n\nFish are \"low poly\": every triangle has ONE flat colour. Mesher collects\ntriangles and their colours and turns them into a three.js geometry."}, {"path": "fish/model.ts", "lines": 210, "desc": "FISH MODEL BUILDER: turns a Look (body template + pattern + palette) into a\n3D fish made of three.js meshes.\n\nThe parts live in their own files:\n  shapes.ts   - body outline and the body mesh\n  patterns.ts - colouring\n  fins.ts     - dorsal/anal fins, tail, side fins\n  extras.ts   - lure, teeth, whiskers, hammer head...\n  mesh.ts     - shared helpers and materials\n\nThe body half-length is 1 unit, so scaling the root by `size` makes the fish\n2 * size long (plus tail). Models are built once per look and then cloned."}, {"path": "fish/patterns.ts", "lines": 159, "desc": "PATTERNS: how a fish's four palette colours are laid out on its body.\n\nThe body is made of small triangles. For every triangle the model builder\nasks \"what colour is this spot?\" and we answer here. A pattern is just a\nsmall function that gets the spot's position and returns a colour.\n\nPosition values you can use inside a pattern:\n  x  - along the body: -1 = tail end, +1 = snout\n  yl - up/down, scaled to the body: -1 = belly edge, 0 = middle, +1 = back\n  h  - a random number 0..1 that is fixed for that spot (for spots/mottling)\n\nTo ADD A PATTERN: add its name to PatternKind in types.ts, then add a\nfunction to PATTERNS below. TypeScript will tell you if one is missing."}, {"path": "fish/shapes.ts", "lines": 107, "desc": "BODY SHAPES: the outline of a fish's body.\n\nA body is a \"loft\": 8 rings of 8 points each, from the tail (x = -1) to the\nsnout (x = +1), joined into triangles. Each shape below is a few numbers that\nsay how tall, how wide and how pointy those rings are.\n\nTo ADD A SHAPE: add its name to BodyShape in types.ts and a row to SHAPES."}, {"path": "fish/types.ts", "lines": 158, "desc": "Fish types: the vocabulary used to describe a fish.\n\nA fish in the catalog (catalog.ts) is built from three independent parts:\n\n  1. a BODY TEMPLATE  - the 3D shape: body outline, tail, fins, eyes, extras\n  2. a PATTERN        - how colour is laid out on the body (stripes, spots...)\n  3. PALETTES         - named sets of four colours the pattern is painted with\n\nBecause the three are separate you can, for example, give the boxfish a blue\npalette without touching its shape, or reuse the 'spots' pattern on a shark."}, {"path": "game/Game.ts", "lines": 494, "desc": "THE GAME: one object that holds everything happening in a level right now\n(all the fish, the score, timers, the camera...) and runs the main loop.\n\nEach frame, step() calls every system in a fixed order. The systems live in\ntheir own files in this folder and are plain functions that get this Game\nobject as their first argument, e.g. updateVolcanoes(game, dt):\n\n  player.ts      your fish            fishAI.ts      the other fish\n  spawning.ts    fish arriving        collisions.ts  eating and being eaten\n  flow.ts        timers, win/lose     camera.ts      following your fish\n  visuals.ts     drawing              hudData.ts     numbers for the HUD\n  hazards/       mines, ink, pelicans, volcanoes, jellies, oysters\n  powerups/      bubbles, lure, first fury\n\nmain.ts talks to the game only through play(), demo(), clear() and setPaused(),\nand hears back through the `events` callbacks (onEnd, onPause)."}, {"path": "game/actors.ts", "lines": 95, "desc": "Helpers for any fish, the player's or not: building one, measuring it\n(half-length, half-height, where the mouth is), and the simple rules\n\"can A bite B\", \"is it frozen\", \"can the player eat it\"."}, {"path": "game/camera.ts", "lines": 62, "desc": "The camera: how far it zooms out, how it follows your fish, and helpers\nto turn a world position into a screen position for popups."}, {"path": "game/collisions.ts", "lines": 85, "desc": "What happens when your fish touches things each frame: eating fish,\nbeing eaten, bumping a puffed-up pufferfish, picking up bubbles."}, {"path": "game/constants.ts", "lines": 15, "desc": "Tuning numbers shared by several systems."}, {"path": "game/darkness.ts", "lines": 49, "desc": "Darkness (dark maps: the anglerfish caves and the viperfish trench).\n\nThe scenery's own lights are turned down (world/skeleton.ts), so everything\nis very dark but not black. A light hangs on your fish's glowing lure and\nlights up the water around you. Glowing things (plankton, lava, crystals,\nlanternfish, the lure itself) stay bright."}, {"path": "game/effects/particles.ts", "lines": 174, "desc": "Particle effects: bubbles, sparks, spray, embers, and the soft billowing\nclouds used for volcano plumes and smoke."}, {"path": "game/fishAI.ts", "lines": 311, "desc": "How the computer-controlled fish think and move each frame: fleeing,\nhunting, schooling, swimming straight across, plus special traits\n(pufferfish puff up, cuttlefish squirt ink) and fish eating fish."}, {"path": "game/flow.ts", "lines": 105, "desc": "The level's flow: timers (frenzy meter, respawn, time limit), and winning\nor losing (the \"Level complete!\" sequence and the results)."}, {"path": "game/hazards/ink.ts", "lines": 67, "desc": "Cuttlefish ink clouds: fish that touch one dash away; your fish wobbles."}, {"path": "game/hazards/mines.ts", "lines": 263, "desc": "Mines (and radioactive barrels on the wasteland): they drop in, sink to a\ndepth and blow up anything that touches them. The game keeps a few in the water."}, {"path": "game/hazards/pelicanModel.ts", "lines": 93, "desc": "PELICAN MODEL: the 3D pelican (built from simple shapes). Its behaviour is in pelicans.ts."}, {"path": "game/hazards/pelicans.ts", "lines": 122, "desc": "Pelicans (open-sky maps): fly over, drop to the surface at a random spot,\nskim along it scooping up every fish near the top, then climb away."}, {"path": "game/hazards/plastic.ts", "lines": 160, "desc": "Plastic litter (the swamp): bottles, cans and scraps of plastic drifting in\nthe water. Any fish that bites one, yours or any other, chokes on it for a moment\n(it can't move, it shakes, the plastic sticks out of its mouth), then spits\nit out. Other fish mistake plastic for food now and then and swim over to it."}, {"path": "game/hazards/seabed.ts", "lines": 161, "desc": "Seabed things: jellyfish (stun on touch), oysters (open now and then to show\na pearl), and the power-up bubbles rising from the seabed."}, {"path": "game/hazards/volcanoes.ts", "lines": 187, "desc": "Sea volcanoes (the trench): idle with a faint glow, rumble, then blast a\nplume of hot smoke that grills anything inside it."}, {"path": "game/hudData.ts", "lines": 53, "desc": "Gathers the numbers the HUD shows (score, growth bar, frenzy meter,\nactive effects) and the warning arrows for sharks about to arrive."}, {"path": "game/plankton.ts", "lines": 104, "desc": "Plankton (dark maps): tiny glowing specks drifting in the water. Your fish\ncan eat them at any size for a few points, a little growth and a little\nfrenzy. An eaten speck reappears somewhere else, so there are always some.\nFirst Fury eats every speck on screen too (see powerups/rampage.ts)."}, {"path": "game/player.ts", "lines": 181, "desc": "Your fish: appearing, steering with mouse/keys, dying, eating and growing."}, {"path": "game/powerups/bubbles.ts", "lines": 128, "desc": "Power-up bubbles: which kind appears, how it looks, and what each one does\nwhen you grab it (starfish, extra life, speed, stun, fury, lure, mushroom, first fury)."}, {"path": "game/powerups/lure.ts", "lines": 92, "desc": "Loony lure (bait bubble): a metal lure on a line swims off the map and every\nfish bigger than you chases it out."}, {"path": "game/powerups/rampage.ts", "lines": 123, "desc": "First fury: everything freezes, your fish dashes around the screen eating\nevery fish it can, then swims back to where it started."}, {"path": "game/random.ts", "lines": 19, "desc": "Seeded random numbers, so a level plays out the same way for the same seed."}, {"path": "game/spawning.ts", "lines": 132, "desc": "Bringing fish into the level: who may appear at the current stage,\nwhere they enter (from the screen edges) and how often."}, {"path": "game/types.ts", "lines": 202, "desc": "The shapes of the things the game keeps track of: fish (actors), mines,\nvolcanoes, pelicans, bubbles... Only types, no code."}, {"path": "game/visuals.ts", "lines": 150, "desc": "Drawing: moving each fish's 3D model to match its position, flapping fins,\nstun stars, splashes, and the debug hitbox overlay (press H with ?debug)."}, {"path": "levels/buildLevel.ts", "lines": 222, "desc": "BUILD LEVEL: turns one short CAMPAIGN row into a complete level object (the\nsame format as a custom level JSON file; see schema.ts).\n\nEverything that should be consistent across levels is computed here:\n  - sizes:   each tier is RATIO times bigger than the one before, and at stage\n             k you are bigger than tier k fish but smaller than tier k+1\n  - spawns:  small fish come often and in numbers, big fish rarely\n  - growth:  how many fish you must eat per stage (later levels need more)\n  - world:   early levels play in a smaller patch of sea\n  - layout:  oysters, jellies, volcanoes and rocks spread along the seabed"}, {"path": "levels/campaign.ts", "lines": 343, "desc": "THE CAMPAIGN: the 42 built-in levels, one row each, in play order.\n\nA row only says what makes the level special. buildLevel.ts turns each row\ninto a full level (sizes, speeds, spawn rates, rock positions...) so every\nlevel follows the same rules.\n\nchain: the fish you eat, smallest first. Each entry is one tier:\n  'minnow'                       one fish\n  'boxfish:blue'                 a fish in a named palette (see fish/catalog.ts)\n  ['clownfish', 'butterfly']     two fish sharing a tier (only ONE tier per level may do this)\napex: the fish to avoid (must be a shark or whale; see the rules in schema.ts)\n\nRules the validator enforces:\n  - tier 1 (first in the chain) is a starter: minnow, herring, anchovy, boxfish, pufferfish, cuttlefish\n  - the other tiers are middle fish; a shark may be the LAST tier in late levels\n  - the player's fish for the map (HEROES) can't also be a fish in that level"}, {"path": "levels/schema.ts", "lines": 243, "desc": "THE LEVEL FORMAT: what a level file must contain, with defaults, written\nwith the zod library. parseLevel() checks a level (campaign or custom JSON)\nand fills in defaults; any mistake comes back as a readable message.\nThe food-chain rules (which fish may be at which tier) are in checkFoodChain()."}, {"path": "main.ts", "lines": 61, "desc": "START HERE. This is the first file the browser runs (see index.html).\n\nIt builds the campaign levels, creates the HUD and the Game, hooks up custom\nlevel loading, and shows the home screen. Everything else lives in folders:\n\n  levels/  the level format, the 42-level campaign table, and the builder\n  fish/    the fish catalog and the code that draws a fish in 3D\n  game/    the game itself: player, other fish, hazards, power-ups...\n  world/   the scenery for each map\n  ui/      the home chart, menus, HUD and saved progress\n\ndocs/guide.html explains how it all fits together."}, {"path": "ui/customLevels.ts", "lines": 63, "desc": "CUSTOM LEVELS: play a level from a JSON file. Three ways in:\n  - the \"Load a custom level\" button (file picker)\n  - dragging a .json file onto the page\n  - a link ending in #level=<the JSON, base64url-encoded>\nThe file is checked by the same validator as the campaign (levels/schema.ts);\nif anything is wrong, the home screen shows exactly what."}, {"path": "ui/dom.ts", "lines": 35, "desc": "Tiny helpers for building the menus with plain DOM calls (no framework)."}, {"path": "ui/fishIcons.ts", "lines": 57, "desc": "Fish pictures for the menus and the HUD. Each fish appearance is rendered\nonce into a small PNG (see fish/icons.ts) and kept in `icons`."}, {"path": "ui/home.ts", "lines": 355, "desc": "HOME SCREEN: the sea chart with a dot per level along a route, regions\ndrawn as islands and landmarks, and the side panel for the chosen level."}, {"path": "ui/hud.ts", "lines": 225, "desc": "HUD: what you see on top of the game while playing: growth bar with the\nfish you can eat, score, lives, frenzy meter, banners, popups and shark warnings."}, {"path": "ui/progress.ts", "lines": 53, "desc": "SAVED PROGRESS: stars and best scores per level."}, {"path": "ui/screens.ts", "lines": 228, "desc": "SCREENS: the home chart, level intro, pause menu and results card.\nThey read and change the shared state in app.ts."}, {"path": "world/Ocean.ts", "lines": 248, "desc": "THE OCEAN: the scenery behind the action (sky, water, seabed, decorations).\nNothing here affects gameplay.\n\nnew Ocean(level) builds the shared skeleton (skeleton.ts) and then the\ndecorations for the level's map (maps/<map>.ts), using pieces from props.ts.\nDecorations spread well past the world edges so the backdrop never ends on\nscreen. update() animates swaying kelp, rays, smoke and bubbles each frame."}, {"path": "world/mapStyles.ts", "lines": 130, "desc": "MAP STYLES: the map kinds and their colours."}, {"path": "world/maps/cave.ts", "lines": 42, "desc": "Scenery for the cave map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/kelp.ts", "lines": 23, "desc": "Scenery for the kelp forest map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/pier.ts", "lines": 78, "desc": "Scenery for the pier map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/purple.ts", "lines": 47, "desc": "Scenery for the purple map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/reef.ts", "lines": 31, "desc": "Scenery for the reef map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/ruins.ts", "lines": 64, "desc": "Scenery for the ruins map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/shipwreck.ts", "lines": 32, "desc": "Scenery for the shipwreck map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/swamp.ts", "lines": 89, "desc": "Scenery for the mangrove swamp map (decoration only: nothing here changes gameplay).\nShallow murky water with mangrove trees in the back: leafy crowns above the\nwaterline and tangles of arching roots reaching down into the mud."}, {"path": "world/maps/trench.ts", "lines": 62, "desc": "Scenery for the trench map (decoration only: nothing here changes gameplay)."}, {"path": "world/maps/wasteland.ts", "lines": 57, "desc": "Scenery for the wasteland map (decoration only: nothing here changes gameplay)."}, {"path": "world/props.ts", "lines": 275, "desc": "Reusable scenery pieces: rocks, kelp, corals, anemones, ships, chests,\ncolumns, mesas... Each add*() function builds one and adds it to the scene."}, {"path": "world/shared.ts", "lines": 40, "desc": "Things every scenery builder shares: colour lists and simple unit shapes\n(scaled and coloured when used)."}, {"path": "world/skeleton.ts", "lines": 272, "desc": "The parts every map has: lights, the background dome, the water surface and\nsky (open-sky maps), the seabed, light rays, drifting specks and bubble vents."}, {"path": "world/textures.ts", "lines": 36, "desc": "Small soft-dot and ring textures drawn on a canvas (used by particles and effects)."}, {"path": "style.css", "lines": 228, "desc": "All the styling for the menus, home chart and HUD (colours, fonts, layout)."}], "fish": [{"key": "minnow", "name": "Minnow", "role": "starter", "shape": "slim", "tail": "fork", "dorsal": "low", "eye": 1.3, "pattern": "stripeH", "stripes": null, "palettes": {"default": {"base": "#7d9c5e", "belly": "#f3e9c9", "accent": "#3d4a30", "fin": "#b2c08f"}}}, {"key": "herring", "name": "Herring", "role": "starter", "shape": "slim", "tail": "fork", "dorsal": "low", "eye": 1.25, "pattern": "stripeH", "stripes": null, "palettes": {"default": {"base": "#3a6ea8", "belly": "#eef4f8", "accent": "#b8cad8", "fin": "#9db8cc"}}}, {"key": "anchovy", "name": "Anchovy", "role": "starter", "shape": "slim", "tail": "fork", "dorsal": "low", "eye": 1.4, "pattern": "stripeH", "stripes": null, "palettes": {"default": {"base": "#4b6f8c", "belly": "#f2f6f8", "accent": "#d6e2ea", "fin": "#a9bccb"}, "deep": {"base": "#28344f", "belly": "#46557a", "accent": "#9fe8ff", "fin": "#33456a"}}}, {"key": "boxfish", "name": "Boxfish", "role": "starter", "shape": "box", "tail": "round", "dorsal": "none", "eye": 1.4, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#ffd31a", "belly": "#ffe680", "accent": "#1a1a1a", "fin": "#ffcf1f"}, "blue": {"base": "#2f6fd6", "belly": "#8fc0ff", "accent": "#ffffff", "fin": "#2a5cb0"}, "violet": {"base": "#8a5ad6", "belly": "#c5a8f2", "accent": "#ffe14a", "fin": "#6f45b5"}, "deep": {"base": "#8a7ab0"}}}, {"key": "pufferfish", "name": "Pufferfish", "role": "starter", "shape": "round", "tail": "round", "dorsal": "none", "eye": 1.6, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#e2b93b", "belly": "#fff2c4", "accent": "#6b4a1a", "fin": "#e8c45a"}, "deep": {"base": "#5a5a7a", "accent": "#9ff4ff"}}}, {"key": "cuttlefish", "name": "Cuttlefish", "role": "starter", "shape": "mantle", "tail": "none", "dorsal": "skirt", "eye": 1.3, "pattern": "zebra", "stripes": null, "palettes": {"default": {"base": "#b8875a", "belly": "#f1dcc4", "accent": "#5a3d2a", "fin": "#e9cfb2"}, "pale": {"base": "#d8b892", "accent": "#8a5a3a"}, "deep": {"base": "#7a5a8a"}}}, {"key": "clownfish", "name": "Clownfish", "role": "middle", "shape": "oval", "tail": "round", "dorsal": "double", "eye": 1.2, "pattern": "stripesV", "stripes": null, "palettes": {"default": {"base": "#ff7a1a", "belly": "#ff9442", "accent": "#ffffff", "fin": "#ff8a2a"}}}, {"key": "butterfly", "name": "Butterflyfish", "role": "middle", "shape": "disc", "tail": "fan", "dorsal": "long", "eye": 1, "pattern": "eyespot", "stripes": null, "palettes": {"default": {"base": "#ffd23f", "belly": "#fff3b0", "accent": "#1d1d24", "fin": "#ffc61a"}}}, {"key": "wrasse", "name": "Wrasse", "role": "middle", "shape": "slim", "tail": "round", "dorsal": "long", "eye": 1.1, "pattern": "rainbow", "stripes": null, "palettes": {"default": {"base": "#2fbf71", "belly": "#ff8ad1", "accent": "#3b6cff", "fin": "#ff7fc8"}}}, {"key": "surgeon", "name": "Yellow tang", "role": "middle", "shape": "deep", "tail": "fan", "dorsal": "long", "eye": 1, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#ffd400", "belly": "#ffe95c", "accent": "#ffffff", "fin": "#ffcc00"}}}, {"key": "tang", "name": "Blue tang", "role": "middle", "shape": "deep", "tail": "fan", "dorsal": "long", "eye": 1, "pattern": "gradient", "stripes": null, "palettes": {"default": {"base": "#1f5fd6", "belly": "#3d7cec", "accent": "#ffd21f", "fin": "#17368a"}, "violet": {"base": "#8f5bff", "belly": "#b991ff", "accent": "#ffd21f", "fin": "#4a2a9a"}}}, {"key": "angelfish", "name": "Angelfish", "role": "middle", "shape": "tall", "tail": "round", "dorsal": "tall", "eye": 1.1, "pattern": "bands", "stripes": 5, "palettes": {"default": {"base": "#f4d23c", "belly": "#f8e27e", "accent": "#2a2a35", "fin": "#f4d23c"}}}, {"key": "pompano", "name": "Pompano", "role": "middle", "shape": "deep", "tail": "fork", "dorsal": "long", "eye": 1, "pattern": "stripeH", "stripes": null, "palettes": {"default": {"base": "#8aa6bd", "belly": "#ffe27a", "accent": "#e3ebf1", "fin": "#f0c43c"}}}, {"key": "parrotfish", "name": "Parrotfish", "role": "middle", "shape": "deep", "tail": "crescent", "dorsal": "long", "eye": 1, "pattern": "scales", "stripes": null, "palettes": {"default": {"base": "#22b39d", "belly": "#86e3cc", "accent": "#ff6fae", "fin": "#ff6fae"}}}, {"key": "snapper", "name": "Snapper", "role": "middle", "shape": "deep", "tail": "fork", "dorsal": "spiky", "eye": 1, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#e0453a", "belly": "#ffb4a4", "accent": "#ffd0c8", "fin": "#cf3a30"}}}, {"key": "bass", "name": "Bass", "role": "middle", "shape": "oval", "tail": "fan", "dorsal": "spiky", "eye": 1, "pattern": "saddle", "stripes": null, "palettes": {"default": {"base": "#6c8f3c", "belly": "#ebe3b4", "accent": "#2f4a1e", "fin": "#80a058"}}}, {"key": "catfish", "name": "Catfish", "role": "middle", "shape": "catfish", "tail": "fork", "dorsal": "low", "eye": 0.7, "pattern": "mottle", "stripes": null, "palettes": {"default": {"base": "#6b5a46", "belly": "#d2c4aa", "accent": "#3d3226", "fin": "#5a4a3a"}, "deep": {"base": "#4a4050"}}}, {"key": "dory", "name": "John Dory", "role": "middle", "shape": "disc", "tail": "fan", "dorsal": "filament", "eye": 1, "pattern": "dory", "stripes": null, "palettes": {"default": {"base": "#a9a27c", "belly": "#dcd6b4", "accent": "#151515", "fin": "#8c8460"}, "deep": {"base": "#5a5a6a"}}}, {"key": "cod", "name": "Cod", "role": "middle", "shape": "oval", "tail": "fan", "dorsal": "triple", "eye": 0.9, "pattern": "mottle", "stripes": null, "palettes": {"default": {"base": "#8c8a5c", "belly": "#ece6cc", "accent": "#5a5636", "fin": "#7d7b52"}, "deep": {"base": "#4a4a5a"}}}, {"key": "lionfish", "name": "Lionfish", "role": "middle", "shape": "oval", "tail": "fan", "dorsal": "spiky", "eye": 1, "pattern": "tiger", "stripes": null, "palettes": {"default": {"base": "#c8372d", "belly": "#f3d9c8", "accent": "#fff2e6", "fin": "#d4483c"}}}, {"key": "angler", "name": "Anglerfish", "role": "middle", "shape": "bulky", "tail": "round", "dorsal": "none", "eye": 0.75, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#5a4636", "belly": "#8a735d", "accent": "#2e231a", "fin": "#4a3a2c"}}}, {"key": "grouper", "name": "Grouper", "role": "middle", "shape": "deep", "tail": "round", "dorsal": "spiky", "eye": 0.8, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#8a6a4a", "belly": "#cdb48e", "accent": "#46301e", "fin": "#7a5a3a"}, "deep": {"base": "#3a3a4a", "accent": "#1a1a24"}}}, {"key": "barracuda", "name": "Barracuda", "role": "middle", "shape": "long", "tail": "fork", "dorsal": "double", "eye": 0.9, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#7d92a6", "belly": "#e8eef3", "accent": "#2a3540", "fin": "#5f7385"}}}, {"key": "tuna", "name": "Tuna", "role": "middle", "shape": "torpedo", "tail": "crescent", "dorsal": "low", "eye": 0.9, "pattern": "stripeH", "stripes": null, "palettes": {"default": {"base": "#1e3866", "belly": "#e0e7ef", "accent": "#9aa9bb", "fin": "#f2c11a"}}}, {"key": "marlin", "name": "Marlin", "role": "middle", "shape": "torpedo", "tail": "crescent", "dorsal": "sail", "eye": 0.8, "pattern": "stripesV", "stripes": 8, "palettes": {"default": {"base": "#1f3f7a", "belly": "#e2eaf3", "accent": "#6fa8ff", "fin": "#22488c"}}}, {"key": "sunfish", "name": "Sunfish", "role": "middle", "shape": "sunfish", "tail": "clavus", "dorsal": "mola", "eye": 0.7, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#9aa6ad", "belly": "#dde2e4", "accent": "#7f8a91", "fin": "#8a959c"}, "deep": {"base": "#7a8aa0"}}}, {"key": "lantern", "name": "Lanternfish", "role": "middle", "shape": "slim", "tail": "fork", "dorsal": "low", "eye": 1.7, "pattern": "photophore", "stripes": null, "palettes": {"default": {"base": "#2b3a5c", "belly": "#4a5a7e", "accent": "#a8f6ff", "fin": "#35466c"}}}, {"key": "mutant", "name": "Mutant", "role": "middle", "shape": "bulky", "tail": "fan", "dorsal": "spiky", "eye": 1.35, "pattern": "toxic", "stripes": null, "palettes": {"default": {"base": "#7fd23a", "belly": "#d2f58c", "accent": "#f4ff3a", "fin": "#4f9a24"}}}, {"key": "viperfish", "name": "Viperfish", "role": "middle", "shape": "long", "tail": "fork", "dorsal": "low", "eye": 1.2, "pattern": "photophore", "stripes": null, "palettes": {"default": {"base": "#1e2a52", "belly": "#2c3a66", "accent": "#7df4ff", "fin": "#2a3768"}}}, {"key": "archerfish", "name": "Archerfish", "role": "middle", "shape": "deep", "tail": "fan", "dorsal": "long", "eye": 1.25, "pattern": "saddle", "stripes": null, "palettes": {"default": {"base": "#cfd3b0", "belly": "#f4f1da", "accent": "#1e1e1e", "fin": "#d8c56a"}}}, {"key": "gar", "name": "Gar", "role": "middle", "shape": "long", "tail": "round", "dorsal": "low", "eye": 0.9, "pattern": "spots", "stripes": null, "palettes": {"default": {"base": "#6c7a4a", "belly": "#d9d6b0", "accent": "#2e3320", "fin": "#7a8456"}}}, {"key": "shark", "name": "Reef shark", "role": "shark", "shape": "torpedo", "tail": "shark", "dorsal": "shark", "eye": 0.6, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#6f7f8e", "belly": "#eef2f5", "accent": "#55636f", "fin": "#677785"}, "deep": {"base": "#8a6a7a", "belly": "#d9b8c0"}}}, {"key": "greatwhite", "name": "Great white", "role": "shark", "shape": "stout", "tail": "shark", "dorsal": "shark", "eye": 0.5, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#5d6b78", "belly": "#f2f4f6", "accent": "#3e4852", "fin": "#56636f"}, "deep": {"base": "#6d5a66", "belly": "#d8c2c6"}}}, {"key": "mako", "name": "Mako shark", "role": "shark", "shape": "torpedo", "tail": "shark", "dorsal": "shark", "eye": 0.7, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#2d4f8f", "belly": "#eef3fa", "accent": "#1d3566", "fin": "#2a4a86"}}}, {"key": "tigershark", "name": "Tiger shark", "role": "shark", "shape": "stout", "tail": "shark", "dorsal": "shark", "eye": 0.55, "pattern": "stripesV", "stripes": 9, "palettes": {"default": {"base": "#7d8a83", "belly": "#e8ece6", "accent": "#55605a", "fin": "#6f7b74"}}}, {"key": "hammerhead", "name": "Hammerhead", "role": "shark", "shape": "torpedo", "tail": "shark", "dorsal": "shark", "eye": 0.0, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#8a96a3", "belly": "#eef1f4", "accent": "#6a7580", "fin": "#7d8995"}}}, {"key": "leopard", "name": "Leopard shark", "role": "shark", "shape": "torpedo", "tail": "shark", "dorsal": "shark", "eye": 0.65, "pattern": "leopard", "stripes": null, "palettes": {"default": {"base": "#a08a68", "belly": "#efe6d6", "accent": "#3c3226", "fin": "#957e5e"}}}, {"key": "whaleshark", "name": "Whale shark", "role": "shark", "shape": "flathead", "tail": "shark", "dorsal": "shark", "eye": 0.45, "pattern": "whale", "stripes": null, "palettes": {"default": {"base": "#3f5a72", "belly": "#dfe7ee", "accent": "#e8f0f6", "fin": "#36506a"}}}, {"key": "lemonshark", "name": "Lemon shark", "role": "shark", "shape": "torpedo", "tail": "shark", "dorsal": "shark", "eye": 0.6, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#b8a868", "belly": "#f1ead0", "accent": "#8f8150", "fin": "#a99a5c"}}}, {"key": "bullshark", "name": "Bull shark", "role": "shark", "shape": "stout", "tail": "shark", "dorsal": "shark", "eye": 0.5, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#6d6f66", "belly": "#ece9de", "accent": "#4c4e47", "fin": "#62645b"}}}, {"key": "orca", "name": "Orca", "role": "whale", "shape": "torpedo", "tail": "crescent", "dorsal": "shark", "eye": 0.5, "pattern": "orca", "stripes": null, "palettes": {"default": {"base": "#16181c", "belly": "#f4f6f8", "accent": "#f4f6f8", "fin": "#16181c"}}}, {"key": "golden", "name": "Golden herring", "role": "special", "shape": "slim", "tail": "fork", "dorsal": "low", "eye": 1.3, "pattern": "plain", "stripes": null, "palettes": {"default": {"base": "#ffcf33", "belly": "#fff1a6", "accent": "#ffb300", "fin": "#ffdd55"}}}], "shapes": {"slim": {"H": 0.3, "peak": 0.55, "ped": 0.22, "blunt": 0.35}, "long": {"H": 0.2, "peak": 0.5, "ped": 0.32, "blunt": 0.05}, "oval": {"H": 0.42, "peak": 0.55, "ped": 0.2, "blunt": 0.5}, "deep": {"H": 0.52, "peak": 0.55, "ped": 0.2, "blunt": 0.6}, "tall": {"H": 0.78, "peak": 0.5, "ped": 0.12, "blunt": 0.5}, "round": {"H": 0.66, "peak": 0.5, "ped": 0.15, "blunt": 0.8}, "torpedo": {"H": 0.33, "peak": 0.6, "ped": 0.15, "blunt": 0.25}, "bulky": {"H": 0.58, "peak": 0.72, "ped": 0.14, "blunt": 0.95}, "disc": {"H": 0.84, "peak": 0.5, "ped": 0.14, "blunt": 0.55}, "box": {"H": 0.48, "peak": 0.5, "ped": 0.3, "blunt": 0.92}, "mantle": {"H": 0.34, "peak": 0.42, "ped": 0.4, "blunt": 0.85}, "catfish": {"H": 0.27, "peak": 0.78, "ped": 0.18, "blunt": 0.95}, "sunfish": {"H": 0.92, "peak": 0.55, "ped": 0.62, "blunt": 0.75}, "stout": {"H": 0.38, "peak": 0.5, "ped": 0.13, "blunt": 0.4}, "flathead": {"H": 0.3, "peak": 0.42, "ped": 0.14, "blunt": 0.97}}, "row": "  {\n    name: 'Boxfish Bay', map: 'reef',\n    chain: [['boxfish', 'boxfish:blue'], 'wrasse', 'parrotfish'], apex: 'leopard',\n    events: { pelicans: [14, 26], oysters: 1 },\n    intro: 'Yellow and blue boxfish are both fair game. Pelicans patrol the sky: stay deep when one comes down.',\n  },"};
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of kids) e.append(k); return e; };
+
+// ---------------- nav: highlight the section in view ----------------
+const navLinks = [...document.querySelectorAll('nav.route a[href^="#"]:not(.brand)')];
+const io = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) navLinks.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+}, { rootMargin: '-30% 0px -60% 0px' });
+document.querySelectorAll('main section').forEach((s) => io.observe(s));
+
+// ---------------- map of the code ----------------
+const TIPS = {
+  'main.ts': 'Read this first. It is short and shows how everything is wired together at startup.',
+  'app.ts': 'Shared state used by the screens. Rarely needs changes.',
+  'debug.ts': 'Add your own console helpers here while testing.',
+  'levels/campaign.ts': 'Open this to add, remove, reorder or change built-in levels: which fish, which hazards, the intro text.',
+  'levels/buildLevel.ts': 'Open this to change difficulty across every level: fish sizes, spawn rates, how much you must eat, world sizes.',
+  'levels/schema.ts': 'Open this to add a new setting to the level format, or to change the food-chain rules.',
+  'fish/catalog.ts': 'Open this to add a fish, give a fish new colours (palettes), or change how a fish swims.',
+  'fish/patterns.ts': 'Open this to invent a new colour pattern.',
+  'fish/shapes.ts': 'Open this to add a new body outline.',
+  'fish/fins.ts': 'Open this to change or add fin and tail shapes.',
+  'fish/extras.ts': 'Open this to add a new decoration on the head (like the hammerhead blade).',
+  'game/Game.ts': 'The heart of the game. Open it to see the order things happen each frame (step) and how a level is loaded.',
+  'game/constants.ts': 'Small tuning numbers: frenzy meter speed, respawn time.',
+  'game/player.ts': 'Your fish: controls, speed, dying, growing.',
+  'game/fishAI.ts': 'How other fish behave: fleeing, hunting, schooling, pufferfish and cuttlefish tricks.',
+  'game/collisions.ts': 'What happens when your fish touches something.',
+  'game/flow.ts': 'Winning, losing, the time limit and the "Level complete!" sequence.',
+  'game/powerups/bubbles.ts': 'Add a new power-up here (and its name in levels/schema.ts).',
+  'game/hazards/volcanoes.ts': 'Volcano look and timing.',
+  'game/hazards/mines.ts': 'Mine and barrel behaviour.',
+  'game/darkness.ts': 'How dark the dark maps feel: the lure light\'s colour, reach and brightness.',
+  'game/hazards/plastic.ts': 'Plastic litter: how long fish choke and how far they spit it.',
+  'world/maps/swamp.ts': 'Mangrove trees, roots, lily pads and logs for the swamp.',
+  'game/plankton.ts': 'Plankton points, growth and look. Which maps have plankton is set in levels/buildLevel.ts.',
+  'world/maps/reef.ts': 'Decorations for the coral reef. Each map has a file like this.',
+  'world/props.ts': 'Reusable decorations (rocks, coral, kelp...) used by the map files.',
+  'world/mapStyles.ts': 'The colours of each map (water, sky, sand).',
+  'ui/home.ts': 'The sea chart on the home screen.',
+  'ui/screens.ts': 'Level intro, pause and results cards.',
+  'ui/hud.ts': 'What you see while playing (growth bar, score, warnings).',
+  'style.css': 'All colours, fonts and layout of the menus and HUD.',
+};
+const tree = $('#tree'), detail = $('#detail');
+const maxLines = Math.max(...DATA.files.map((f) => f.lines));
+const groups = {};
+for (const f of DATA.files) { const d = f.path.includes('/') ? f.path.slice(0, f.path.lastIndexOf('/')) : 'src'; (groups[d] ??= []).push(f); }
+const order = ['src', 'levels', 'fish', 'game', 'game/powerups', 'game/hazards', 'game/effects', 'world', 'world/maps', 'ui'];
+let firstBtn;
+for (const g of order.filter((g) => groups[g])) {
+  tree.append(h('div', { className: 'folder', textContent: g === 'src' ? 'src/' : 'src/' + g + '/' }));
+  for (const f of groups[g]) {
+    const b = h('button', { role: 'option', ariaSelected: 'false' }, h('span', { textContent: f.path.split('/').pop() }), h('span', { className: 'lines', textContent: f.lines }));
+    b.onclick = () => showFile(f, b);
+    tree.append(b);
+    if (f.path === 'main.ts') firstBtn = [f, b];
+  }
+}
+// join wrapped comment lines into sentences, but keep indented lines (lists, tables) as they are
+function tidy(text) {
+  return text.split('\n').reduce((out, line) => {
+    const keep = /^\s/.test(line) || line === '' || out === '' || out.endsWith('\n') || out.endsWith(':');
+    return out + (out === '' ? '' : keep ? '\n' : ' ') + line;
+  }, '');
+}
+function showFile(f, b) {
+  tree.querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', x === b ? 'true' : 'false'));
+  const pct = Math.max(3, Math.round((f.lines / maxLines) * 100));
+  detail.replaceChildren(
+    h('div', { className: 'path', textContent: 'src/' + f.path }),
+    h('div', { className: 'meter' }, h('i', { style: `width:${pct}%` })),
+    h('div', { className: 'note', textContent: `${f.lines} lines` }),
+    h('p', { className: 'desc', textContent: tidy(f.desc) || '(no description)' }),
+    ...(TIPS[f.path] ? [h('p', { className: 'tip', textContent: TIPS[f.path] })] : []),
+  );
+}
+if (firstBtn) showFile(...firstBtn);
+
+// ---------------- one frame ----------------
+const STEPS = [
+  ['updateTimers', 'game/flow.ts', 'Counts down timers: the frenzy meter drains, respawn waits, the level clock ticks, and if time is up the level ends.'],
+  ['updatePlayer', 'game/player.ts', 'Reads the mouse or keys and moves your fish toward it, with smooth turning. Handles dropping in at the start, wobbling in ink, and being stunned.'],
+  ['updateNpcs', 'game/fishAI.ts', 'Every other fish decides what to do: flee from you, hunt you, swim in a school, cruise across, or (sharks) swim straight. Pufferfish puff, cuttlefish ink.'],
+  ['updateHazards', 'game/hazards/seabed.ts', 'Mines sink and drop in, jellyfish drift, oysters open and close, power-up bubbles rise.'],
+  ['updateInk', 'game/hazards/ink.ts', 'Ink clouds spread and fade; fish touching them scatter and your fish wobbles.'],
+  ['updateVolcanoes', 'game/hazards/volcanoes.ts', 'Volcanoes idle, rumble, then blast; anything in the plume is grilled.'],
+  ['updatePelicans', 'game/hazards/pelicans.ts', 'Pelicans fly in, skim the surface scooping fish, and fly away.'],
+  ['updateLure', 'game/powerups/lure.ts', 'If a lure is out, it swims off and the bigger fish follow it.'],
+  ['updatePlankton', 'game/plankton.ts', 'On the dark maps, glowing plankton drift and twinkle; touching one with your mouth eats it.'],
+  ['updatePlastic', 'game/hazards/plastic.ts', 'Plastic litter drifts about; a fish that bites a piece chokes for a moment, then spits it out.'],
+  ['collide', 'game/collisions.ts', 'Your fish against everything: eat fish your size or smaller, get eaten by bigger ones, grab bubbles.'],
+  ['npcEats', 'game/fishAI.ts', 'Fish eat smaller fish too.'],
+  ['spawn', 'game/spawning.ts', 'New fish swim in from the screen edges, more often for small fish than big ones.'],
+  ['remove the eaten', 'game/Game.ts', 'Fish marked dead are taken out of the scene and the list.'],
+  ['followCamera', 'game/camera.ts', 'The camera follows your fish but stops at the world edges (and holds still during First Fury and the win sequence).'],
+  ['updateVisuals', 'game/visuals.ts', 'Each 3D fish model is moved to its fish, turned to face its way, its tail and fins flap.'],
+  ['updateDarkness', 'game/darkness.ts', 'On the dark maps, the light on your fish\'s lure follows it and flickers a little.'],
+  ['particles', 'game/effects/particles.ts', 'Bubbles, sparks, embers and smoke move and fade.'],
+  ['HUD', 'game/hudData.ts', 'Score, growth bar and frenzy meter are sent to the HUD, and shark warnings shown.'],
+  ['updateEnding', 'game/flow.ts', 'If the level is ending, run the "Level complete!" or "Game over" sequence, then show the results.'],
+];
+const stepsEl = $('#steps'), card = $('#stepcard');
+let cur = 0, timer = null;
+STEPS.forEach(([name], i) => { const li = h('li', { textContent: name, tabIndex: 0 }); li.onclick = () => go(i); li.onkeydown = (e) => { if (e.key === 'Enter') go(i); }; stepsEl.append(li); });
+function go(i) {
+  cur = (i + STEPS.length) % STEPS.length;
+  stepsEl.querySelectorAll('li').forEach((li, k) => li.classList.toggle('on', k === cur));
+  const [name, file, text] = STEPS[cur];
+  const play = h('button', { className: 'btn ghost', textContent: timer ? 'Pause' : 'Play the frame' });
+  play.onclick = () => { if (timer) { clearInterval(timer); timer = null; } else timer = setInterval(() => go(cur + 1), 1600); go(cur); };
+  const prev = h('button', { className: 'btn ghost', textContent: 'Back' }); prev.onclick = () => go(cur - 1);
+  const next = h('button', { className: 'btn', textContent: 'Next' }); next.onclick = () => go(cur + 1);
+  card.replaceChildren(h('div', { className: 'file', textContent: 'src/' + file }), h('h3', { textContent: name }), h('p', { textContent: text }),
+    h('div', { className: 'controls' }, prev, next, ...(matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : [play])));
+}
+go(0);
+
+// ---------------- a level's journey ----------------
+const PIPE = [
+  ['The table row', 'levels/campaign.ts', 'Each built-in level is one short row: its map, the fish you eat tier by tier, the fish to avoid, events and the intro text. This is where you add or change levels.', DATA.row],
+  ['The builder', 'levels/buildLevel.ts', 'buildLevel() turns the row into a full level using shared tables, so every level follows the same rules:', `sizes      tier 1 = 0.36, each tier 1.55 times bigger
+you        a bit bigger than the tier you're at
+spawns     small fish often and many, big fish rare
+growth     12 + 3 per stage + a bit more later on
+world      early levels use a smaller patch of sea
+layout     oysters, jellies, rocks spread along the seabed`],
+  ['The checker', 'levels/schema.ts', 'parseLevel() checks the level against the level format: every field, every colour, and the food-chain rules. It fills in defaults for anything left out. Custom level files go through exactly the same check, and any mistake shows up on the home screen.', `// what a custom level file looks like (examples/custom-level.json)
+{
+  "name": "Two-Tone Boxfish",
+  "map": "reef",
+  "player": {"look": "angelfish"},
+  "stages": [{"size": 0.45, "need": 13}, ...],
+  "species": [
+    {"id": "boxfish", "look": "boxfish", "tier": 1, "size": 0.32, ...},
+    {"id": "boxfish-blue", "look": "boxfish", "palette": "blue", "tier": 1, ...},
+    ...
+  ]
+}`],
+  ['The game', 'game/Game.ts', 'game.play(level) loads it: builds the scenery for the map (world/), fills the sea with fish (spawning.ts), drops your fish in (player.ts) and starts the frame loop.', `play(level) {
+  this.load(level);        // scenery, rocks, oysters, volcanoes...
+  this.mode = 'play';
+  populate(this);          // the first fish
+  spawnPlayer(this, true); // your fish drops in
+}`],
+];
+const pipe = $('#pipe'), pd = $('#pipeDetail');
+PIPE.forEach(([t, f], i) => { const b = h('button', { ariaPressed: 'false' }, h('b', { textContent: t }), h('small', { textContent: f })); b.onclick = () => showPipe(i); pipe.append(b); });
+function showPipe(i) {
+  pipe.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
+  const [, f, text, code] = PIPE[i];
+  pd.replaceChildren(h('p', { textContent: text }), h('pre', { textContent: code }));
+}
+showPipe(0);
+
+// ---------------- fish lab ----------------
+const SH = DATA.shapes;
+const PATTERNS = ['plain','stripeH','stripesV','bands','spots','saddle','leopard','gradient','scales','tiger','orca','eyespot','zebra','mottle','dory','rainbow','photophore','toxic','whale'];
+const TAILS = ['fork','round','crescent','fan','shark','none','clavus'];
+const DORSALS = ['none','low','double','spiky','tall','shark','sail','long','skirt','triple','filament','mola'];
+const fishByKey = Object.fromEntries(DATA.fish.map((f) => [f.key, f]));
+const sel = (id, list) => { const s = $('#' + id); s.replaceChildren(...list.map((v) => h('option', { value: v, textContent: v }))); return s; };
+const lf = sel('labFish', DATA.fish.map((f) => f.key));
+lf.querySelectorAll('option').forEach((o) => (o.textContent = `${fishByKey[o.value].name} (${o.value})`));
+const ls = sel('labShape', Object.keys(SH)), lp = sel('labPattern', PATTERNS), lt = sel('labTail', TAILS), ld = sel('labDorsal', DORSALS);
+const st = $('#labStripes'), cB = $('#cBase'), cY = $('#cBelly'), cA = $('#cAccent'), cF = $('#cFin');
+let palName = 'default', eye = 1;
+function loadFish(key) {
+  const f = fishByKey[key];
+  ls.value = f.shape; lp.value = f.pattern; lt.value = f.tail; ld.value = f.dorsal; eye = f.eye; st.value = f.stripes ?? 5;
+  const pals = $('#labPals');
+  pals.replaceChildren(...Object.keys(f.palettes).map((p) => { const b = h('button', { textContent: p, ariaPressed: String(p === 'default') }); b.onclick = () => setPal(p); return b; }));
+  setPal('default');
+}
+function setPal(p) {
+  palName = p;
+  const f = fishByKey[lf.value]; const c = { ...f.palettes.default, ...f.palettes[p] };
+  cB.value = c.base; cY.value = c.belly; cA.value = c.accent; cF.value = c.fin;
+  $('#labPals').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === p)));
+  draw();
+}
+const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const toCss = (c) => `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',')})`;
+const hash3 = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
+function profile(s, t) {
+  if (t <= s.peak) { const u = t / s.peak; return s.ped + (1 - s.ped) * Math.sin((u * Math.PI) / 2); }
+  const u = Math.min(1, (t - s.peak) / (1 - s.peak)); const pointed = 1 - u, round = Math.sqrt(Math.max(0, 1 - u * u));
+  return pointed + (round - pointed) * s.blunt;
+}
+// the same rules as src/fish/patterns.ts, on [r, g, b] colours
+function pattern(name, p) {
+  const { base, belly, accent: acc, fin, x, yl, h: hh, stripes } = p;
+  switch (name) {
+    case 'plain': return [base];
+    case 'stripeH': return [yl > 0.3 ? base : yl > 0.08 ? acc : belly, true];
+    case 'stripesV': { const n = stripes ?? 3; if (n <= 3) { for (const cx of [0.55, 0, -0.55]) if (Math.abs(x - cx) < 0.12) return [acc]; return [base]; } return [yl > -0.2 && Math.sin(x * n * Math.PI) > 0.55 ? acc : base]; }
+    case 'bands': { const n = stripes ?? 5; return [Math.floor(((x + 1) / 2) * n) % 2 === 1 ? acc : base]; }
+    case 'spots': return [hh < 0.3 && yl > -0.45 ? acc : base];
+    case 'saddle': return [yl > -0.25 && Math.sin(x * 7.5 + 0.5) > 0.3 ? acc : base];
+    case 'leopard': return [(yl > 0.1 && Math.sin(x * 8 + 0.5) > 0.6) || (yl > -0.35 && hh < 0.16) ? acc : base];
+    case 'gradient': if (x < -0.5) return [acc]; if (yl > 0.15 && yl < 0.6 && x > -0.45 && x < 0.45) return [fin]; return [base];
+    case 'scales': if (hh < 0.25) return [acc]; if (hh < 0.5) return [mix(base, [1, 1, 1], 0.12)]; return [base];
+    case 'tiger': return [Math.sin(x * 14 + yl * 1.5) > 0.15 ? acc : base];
+    case 'orca': if (x > 0.35 && x < 0.7 && yl > 0 && yl < 0.5) return [acc, true]; return [yl < -0.15 && x > -0.75 ? belly : base, true];
+    case 'eyespot': if (x > 0.48 && x < 0.66) return [acc]; if (Math.hypot(x + 0.5, yl - 0.4) < 0.17) return [acc]; return [base];
+    case 'zebra': return [yl > -0.3 && Math.sin(x * 16 + yl * 2.5) > 0.25 ? acc : base];
+    case 'mottle': if (Math.abs(yl - 0.12) < 0.07) return [mix(belly, base, 0.3)]; if (hh < 0.32) return [mix(base, acc, 0.65)]; return [base];
+    case 'dory': { const d = Math.hypot(x - 0.02, yl * 0.9); if (d < 0.15) return [acc]; if (d < 0.22) return [hex('#efe3a6')]; return [base]; }
+    case 'rainbow': if (x > 0.55 && yl > -0.2) return [mix(base, [1, 1, 1], 0.1), true]; return [yl > 0.3 ? base : yl > -0.08 ? acc : belly, true];
+    case 'photophore': return [(yl < -0.25 && yl > -0.62 && Math.sin(x * 22) > 0.55) || (Math.abs(yl + 0.05) < 0.08 && Math.sin(x * 15) > 0.7) ? acc : base];
+    case 'toxic': if (hh < 0.22) return [acc]; if (hh < 0.32) return [mix(base, acc, 0.4)]; return [base];
+    case 'whale': return [yl > -0.4 && hh < 0.42 ? acc : base];
+  }
+  return [base];
+}
+const RINGS = [0, 0.12, 0.26, 0.42, 0.58, 0.72, 0.84, 0.93];
+const BANDS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
+function draw() {
+  const cv = $('#tank'), g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  const s = SH[ls.value]; const U = 170; const ox = cv.width / 2 + 40, oy = cv.height / 2;
+  const P = (x, y) => [ox + x * U, oy - y * U];
+  const col = { base: hex(cB.value), belly: hex(cY.value), accent: hex(cA.value), fin: hex(cF.value) };
+  const H = (t) => s.H * profile(s, t);
+  const tri = (pts, c) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(...P(x, y)) : g.moveTo(...P(x, y)))); g.closePath(); g.fillStyle = toCss(c); g.fill(); g.strokeStyle = toCss(c); g.lineWidth = 0.8; g.stroke(); };
+  const finShade = (i) => col.fin.map((v) => v * (0.88 + hash3(i, i * 0.3, 1.7) * 0.24));
+  const top = (x) => H((x + 1) / 2);
+  // tail
+  const th = Math.max(s.H * 0.95, 0.28), b = Math.max(0.04, s.H * s.ped * 0.9);
+  const L = { fork: 0.6, round: 0.45, fan: 0.5, crescent: 0.65, shark: 0.75, none: 0, clavus: 0.22 }[lt.value];
+  const T = (pts, i) => tri(pts.map(([x, y]) => [x - 0.98, y]), finShade(i));
+  if (lt.value === 'fork') { T([[0.05, b], [-L, 0.95 * th], [-0.5 * L, 0]], 1); T([[0.05, -b], [-0.5 * L, 0], [-L, -0.95 * th]], 2); }
+  else if (lt.value === 'crescent') { T([[0.05, b], [-0.85 * L, 1.15 * th], [-0.3 * L, 0]], 1); T([[0.05, -b], [-0.3 * L, 0], [-0.85 * L, -1.15 * th]], 2); }
+  else if (lt.value === 'shark') { T([[0.05, b], [-1.1 * L, 1.3 * th], [-0.35 * L, 0.05]], 1); T([[0.05, -b], [-0.35 * L, 0.05], [-0.6 * L, -0.75 * th]], 2); }
+  else if (lt.value === 'fan') { T([[0.05, b], [-L, th], [-L * 1.05, -th]], 1); T([[0.05, b], [-L * 1.05, -th], [0.05, -b]], 2); }
+  else if (lt.value === 'round') { const pts = []; for (let k = 0; k <= 6; k++) { const a = ((130 + (k / 6) * 100) * Math.PI) / 180; pts.push([Math.cos(a) * L, (Math.sin(a) / Math.sin((130 * Math.PI) / 180)) * th * 0.85]); } for (let k = 0; k < 6; k++) T([[0, 0], pts[k], pts[k + 1]], k); }
+  else if (lt.value === 'clavus') { for (let k = 0; k < 6; k++) { const y0 = -th * 0.9 + (k * 1.8 * th) / 6, y1 = y0 + (1.8 * th) / 6; T([[0.05, y0], [0.05, y1], [-L * (0.7 + 0.3 * Math.sin(k * 2)), (y0 + y1) / 2]], k); } }
+  // dorsal fin (simplified)
+  const F = (pts, i) => tri(pts, finShade(10 + i));
+  const d = ld.value;
+  if (d === 'low') F([[0.25, top(0.25)], [-0.3, top(-0.3)], [-0.15, top(-0.1) + 0.5 * s.H]], 0);
+  if (d === 'double') { F([[0.35, top(0.35)], [0, top(0)], [0.12, top(0.15) + 0.55 * s.H]], 0); F([[-0.15, top(-0.15)], [-0.6, top(-0.6)], [-0.45, top(-0.4) + 0.4 * s.H]], 1); }
+  if (d === 'spiky') for (let k = 0; k < 6; k++) { const x0 = 0.5 - k * 0.17; F([[x0, top(x0)], [x0 - 0.17, top(x0 - 0.17)], [x0 - 0.05, top(x0) + (0.55 - k * 0.05) * s.H]], k); }
+  if (d === 'tall') F([[0.3, top(0.3)], [-0.55, top(-0.55)], [-1.1, top(0) + 0.8 * s.H]], 0);
+  if (d === 'shark') { F([[0.3, top(0.3)], [-0.15, top(-0.15)], [-0.2, top(0.05) + 1.7 * s.H]], 0); F([[-0.6, top(-0.6)], [-0.78, top(-0.78)], [-0.8, top(-0.7) + 0.5 * s.H]], 1); }
+  if (d === 'sail') { F([[0.55, top(0.55)], [0.32, top(0.32) + 2.2 * s.H], [-0.3, top(-0.3) + 1.2 * s.H]], 0); F([[0.55, top(0.55)], [-0.3, top(-0.3) + 1.2 * s.H], [-0.6, top(-0.6)]], 1); }
+  if (d === 'long' || d === 'skirt' || d === 'triple' || d === 'filament') { F([[0.45, top(0.45)], [0.25, top(0.25) + 0.35 * s.H], [-0.62, top(-0.6) + 0.4 * s.H]], 0); F([[0.45, top(0.45)], [-0.62, top(-0.6) + 0.4 * s.H], [-0.8, top(-0.8)]], 1); }
+  if (d === 'mola') F([[-0.25, top(-0.25)], [-0.75, top(-0.75)], [-0.7, top(-0.5) + 1.0 * s.H]], 0);
+  // body facets, coloured by the pattern at each triangle's centre
+  const paint = (pts) => {
+    const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3, cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+    const lh = top(cx), yl = lh > 0.001 ? Math.max(-1, Math.min(1, cy / lh)) : 0, hh = hash3(cx, cy, 0.3);
+    const [c0, keepBelly] = pattern(lp.value, { ...col, x: cx, yl, h: hh, stripes: +st.value });
+    let c = c0.slice();
+    if (!keepBelly && yl < -0.45) c = mix(c, col.belly, 0.85);
+    if (yl > 0.7) c = c.map((v) => v * 0.85);
+    c = c.map((v) => v * (0.92 + hh * 0.16));
+    tri(pts, c);
+  };
+  for (let i = 0; i < RINGS.length - 1; i++) {
+    const t0 = RINGS[i], t1 = RINGS[i + 1], x0 = -1 + 2 * t0, x1 = -1 + 2 * t1;
+    for (let j = 0; j < BANDS.length - 1; j++) {
+      const a = [x0, BANDS[j] * H(t0)], b2 = [x1, BANDS[j] * H(t1)], c = [x1, BANDS[j + 1] * H(t1)], dd = [x0, BANDS[j + 1] * H(t0)];
+      paint([a, b2, c]); paint([a, c, dd]);
+    }
+  }
+  const tl = RINGS[RINGS.length - 1], xl = -1 + 2 * tl, apex = [1, -0.08 * s.H];
+  for (let j = 0; j < BANDS.length - 1; j++) paint([[xl, BANDS[j] * H(tl)], apex, [xl, BANDS[j + 1] * H(tl)]]);
+  // eye
+  const ex = 0.6, er = 0.07 * eye * (0.75 + s.H * 0.5);
+  if (er > 0) {
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(...P(ex, top(ex) * 0.32), er * U, 0, 7); g.fill();
+    g.fillStyle = '#0d0d12'; g.beginPath(); g.arc(...P(ex + er * 0.2, top(ex) * 0.32), er * U * 0.6, 0, 7); g.fill();
+  }
+  writeCode();
+}
+function writeCode() {
+  const key = lf.value, f = fishByKey[key];
+  const pal = `{ base: '${cB.value}', belly: '${cY.value}', accent: '${cA.value}', fin: '${cF.value}' }`;
+  const sameBody = ls.value === f.shape && lp.value === f.pattern && lt.value === f.tail && ld.value === f.dorsal;
+  $('#labCode').textContent = sameBody
+    ? `// add this line inside ${key}.palettes in src/fish/catalog.ts,\n// then use "look": "${key}", "palette": "myColours" in a level\nmyColours: ${pal},`
+    : `// a new fish: paste into FISH in src/fish/catalog.ts and rename it\nmyFish: {\n  name: 'My fish',\n  role: 'middle',\n  body: { shape: '${ls.value}', tail: '${lt.value}', dorsal: '${ld.value}'${eye !== 1 ? `, eye: ${eye}` : ''} },\n  pattern: '${lp.value}',${['stripesV', 'bands'].includes(lp.value) ? `\n  stripes: ${st.value},` : ''}\n  swim: { behavior: 'cruise', speed: 2.4 },\n  palettes: {\n    default: ${pal},\n  },\n},`;
+}
+lf.onchange = () => loadFish(lf.value);
+[ls, lp, lt, ld, st, cB, cY, cA, cF].forEach((e) => e.addEventListener('input', draw));
+lf.value = 'boxfish'; loadFish('boxfish');
+
+// ---------------- food chain rules ----------------
+const ROLES = [
+  ['starter', 'Tier 1 only, and tier 1 must be one of these.'],
+  ['middle', 'Tier 2 and up. Never the fish to avoid.'],
+  ['shark', 'The fish to avoid. In late levels, also allowed as the last fish you eat.'],
+  ['whale', 'Only ever the fish to avoid.'],
+];
+$('#roleRows').append(...ROLES.map(([r, rule]) => h('tr', {}, h('td', {}, h('span', { className: 'role ' + r, textContent: r })), h('td', { textContent: DATA.fish.filter((f) => f.role === r).map((f) => f.name).join(', ') }), h('td', { textContent: rule }))));
+function check() {
+  const out = [], bad = (m) => out.push(['bad', m]);
+  const text = $('#chainIn').value.trim(), apexT = $('#apexIn').value.trim();
+  const tiers = [];
+  for (const part of text.match(/\[[^\]]*\]|[^,\[\]]+/g) ?? []) {
+    const p = part.trim(); if (!p) continue;
+    tiers.push(p.startsWith('[') ? p.slice(1, -1).split(',').map((s) => s.trim()).filter(Boolean) : [p]);
+  }
+  const parse = (ref) => { const [look, palette = 'default'] = ref.split(':'); return { look, palette, f: fishByKey[look] }; };
+  if (!tiers.length) bad('List at least one fish to eat.');
+  if (tiers.length > 5) bad(`${tiers.length} tiers: a level has at most 5 stages.`);
+  if (tiers.filter((t) => t.length > 1).length > 1) bad('Only one tier may hold two fish.');
+  const seen = [];
+  tiers.forEach((t, i) => {
+    const tier = i + 1;
+    if (t.length > 2) bad(`Tier ${tier} has ${t.length} fish (two at most).`);
+    for (const ref of t) {
+      const { look, palette, f } = parse(ref);
+      if (!f) { bad(`"${look}" isn't a fish in the catalog.`); continue; }
+      if (!(palette in f.palettes)) bad(`${look} has no palette "${palette}" (it has ${Object.keys(f.palettes).join(', ')}).`);
+      if (tier === 1 && f.role !== 'starter') bad(`Tier 1 must be a starter; ${f.name} is a ${f.role}.`);
+      if (tier > 1 && f.role === 'starter') bad(`${f.name} is a starter, so it can only be tier 1.`);
+      if (f.role === 'whale') bad(`${f.name} is a whale: it can never be eaten.`);
+      if (f.role === 'special') bad(`${f.name} can't be in a food chain.`);
+      if (f.role === 'shark' && tier !== tiers.length) bad(`${f.name} is a shark: it can only be the last fish you eat.`);
+      for (const s of seen) {
+        if (s.look !== look) continue;
+        if (s.tier !== tier) bad(`${f.name} appears in tiers ${s.tier} and ${tier}: the same fish may only repeat within one tier.`);
+        else if (s.palette === palette) bad(`Two identical ${f.name} in tier ${tier}: give them different palettes.`);
+      }
+      seen.push({ look, palette, tier });
+    }
+  });
+  const a = parse(apexT);
+  if (!apexT) bad('Name a fish to avoid.');
+  else if (!a.f) bad(`"${a.look}" isn't a fish in the catalog.`);
+  else if (a.f.role !== 'shark' && a.f.role !== 'whale') bad(`The fish to avoid must be a shark or whale; ${a.f.name} is a ${a.f.role}.`);
+  if (!out.length) out.push(['ok', `Valid. ${tiers.length} stages: ${tiers.map((t, i) => `tier ${i + 1}: ${t.map((r) => fishByKey[parse(r).look].name + (parse(r).palette !== 'default' ? ` (${parse(r).palette})` : '')).join(' + ')}`).join(', ')}. Avoid the ${a.f.name}.`]);
+  $('#verdict').replaceChildren(...out.map(([k, m]) => h('li', { className: k, textContent: (k === 'ok' ? '✓ ' : '✗ ') + m })));
+}
+$('#chainIn').oninput = check; $('#apexIn').oninput = check; check();
+
+// ---------------- recipes ----------------
+const RECIPES = [
+  ['Give a fish new colours', 'fish/catalog.ts', `Find the fish and add a palette. You only need to list the colours that change:
+
+boxfish: {
+  ...
+  palettes: {
+    default: { base: '#ffd31a', belly: '#ffe680', accent: '#1a1a1a', fin: '#ffcf1f' },
+    blue: { base: '#2f6fd6', belly: '#8fc0ff', accent: '#ffffff', fin: '#2a5cb0' },
+    pink: { base: '#ff7fb0' },          // <- new: everything else stays default
+  },
+},
+
+Use it in a level with  'boxfish:pink'  (campaign.ts) or  "palette": "pink"  (level JSON).
+The Fish lab above can make the line for you.`],
+  ['Add a new fish', 'fish/catalog.ts', `1. Copy the entry of a fish that looks similar and give it a new name (the key).
+2. Set its role: 'starter', 'middle', 'shark' or 'whale' (see Food chain rules).
+3. Pick body, pattern and palette (try them in the Fish lab).
+4. It can now be used in any level. With ?debug, run reefGallery() in the console to see it to scale.
+
+Need a shape or pattern that doesn't exist? Add it in fish/shapes.ts or fish/patterns.ts,
+and add its name to the list in fish/types.ts. TypeScript will point at anything you missed.`],
+  ['Add or change a level', 'levels/campaign.ts', `Each level is one row. Copy a row and edit it:
+
+{
+  name: 'Two Boxes', map: 'reef',
+  chain: [['boxfish', 'boxfish:blue'], 'wrasse', 'parrotfish'],   // you eat these, smallest first
+  apex: 'leopard',                                                   // you avoid this one
+  events: { oysters: 2, pelicans: [14, 26] },
+  intro: 'Shown on the level screen.',
+},
+
+Events: oysters, jellies, mines: [min, max], volcanoes, pelicans: [every min, max seconds],
+golden, time (seconds), bubbles, theme (colours). Save and the home chart updates.
+If you break a food-chain rule, the browser console says which.`],
+  ['Make a custom level file', 'examples/custom-level.json', `1. Copy examples/custom-level.json, or with ?debug run  copy(reefExport(5))  in the console
+   to copy level 5 as JSON.
+2. Edit it. The format is described in levels/schema.ts.
+3. On the home screen press "Load a custom level", or drag the file onto the page.
+Any mistake is shown with the exact field, for example:
+   species.2: tier 1 must be a starter fish (minnow, herring, ...)`],
+  ['Make the game easier or harder', 'levels/buildLevel.ts', `The tables at the top apply to every level:
+
+TIER_RATE = [0.75, 0.42, 0.3, 0.2, 0.13]   // how often each tier spawns (per second)
+TIER_MAX  = [20, 7, 5, 3, 2]               // most of each tier at once
+RATIO     = 1.55                           // size step between tiers
+
+and in buildLevel():  need: 12 + 3 * k + ...   // fish to eat per stage
+game/constants.ts has the frenzy meter speeds and the respawn time.
+In a level row, player "bite" (default 1.3) makes your mouth bigger or smaller.`],
+  ['Add a power-up bubble', 'game/powerups/bubbles.ts', `1. levels/schema.ts: add the name to BubbleKinds.
+2. game/powerups/bubbles.ts: give it an emoji in BUBBLE_ICON, and add a "case" in
+   collectBubble() for what it does when grabbed.
+3. levels/buildLevel.ts: add it to DEFAULT_BUBBLES with a weight (higher = more common).
+TypeScript lists every place that still needs the new name.`],
+  ['Decorate a map', 'world/maps/reef.ts', `Each map has its own file in world/maps/. They place pieces from world/props.ts:
+
+addBranchCoral(ocean, x, z, color, size)
+addKelp(ocean, x, z, height, color)
+addRocks(ocean, x, z, size)
+
+x runs left-right, z is depth (more negative = further back). Scenery never affects gameplay.`],
+  ['Add a new hazard', 'game/hazards/', `1. Describe its data in game/types.ts (look at Volcano for an example).
+2. Add a list for it to the Game class (game/Game.ts), cleared in unload().
+3. Write game/hazards/yourHazard.ts with an update function: update(game, dt).
+4. Call it from step() in Game.ts, next to updateVolcanoes(this, dt).
+5. Create them in load() from a new level setting (add the setting in levels/schema.ts).`],
+];
+$('#recipeList').append(...RECIPES.map(([t, f, body]) => h('details', {}, h('summary', {}, t, h('small', { textContent: f })), h('pre', { textContent: body }))));
+
+// ---------------- glossary ----------------
+const GLOSS = [
+  ['import / export', 'A file shares things with export; another file uses them with import { name } from "./file". That is how the files connect.'],
+  ['type, interface', 'TypeScript labels. interface Volcano { x: number; ... } says what fields a volcano has. They vanish when the game runs; they only catch mistakes.'],
+  ['the game object', 'One object (class Game) holds everything in the level right now. System functions get it as their first argument: updateVolcanoes(game, dt).'],
+  ['frame, dt', 'The screen redraws about 60 times a second. dt is the seconds since the last frame (about 0.016). Moving speed * dt each frame gives a smooth speed in units per second.'],
+  ['world units', 'Positions in the game. x goes right, y goes up, (0, 0) is the middle of the level. A level is about 64 by 24 units.'],
+  ['tier, stage', 'A tier is a step in the food chain (tier 1 = smallest fish). A stage is your growth step; at stage k you can eat tiers 1 to k.'],
+  ['size', 'How big a fish looks: the radius of a circle with the same area as its side view. Two fish with the same size cover the same space on screen.'],
+  ['palette', 'A named set of four colours (base, belly, accent, fin) for one fish.'],
+  ['three.js', 'The 3D library. A Mesh is one shape with a material (its surface); a Group holds several. The scene is everything drawn.'],
+  ['zod', 'The library that checks level files (levels/schema.ts) and gives clear error messages.'],
+  ['Vite', 'The tool behind npm run dev and npm run build. It serves the game and reloads it when you save.'],
+  ['?debug', 'Add to the address to get console helpers (reef, reefCheat, reefGallery, reefExport) and the H key for hitboxes.'],
+];
+$('#gloss').append(...GLOSS.flatMap(([t, d]) => [h('dt', { textContent: t }), h('dd', { textContent: d })]));
+</script>
+</body>
+</html>
