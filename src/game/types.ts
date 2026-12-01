@@ -70,6 +70,11 @@ export interface Npc extends Actor {
   jetDir: THREE.Vector2;
   chase: number;
   rest: number;
+  keen: boolean; // a hunter that has decided to go after you (re-decided every few seconds)
+  think: number; // seconds until a hunter re-decides whether to chase you
+  aim: THREE.Vector2; // where a chasing hunter is heading (updated in hops, not every frame)
+  aimT: number; // seconds until the aim point is updated
+  giveUp: number; // how long this chase may last before the hunter gives up
   dead: boolean;
 }
 

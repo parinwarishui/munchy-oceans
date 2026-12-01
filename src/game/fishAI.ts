@@ -222,18 +222,47 @@ export function updateNpcs(game: Game, dt: number) {
       if (n) desired.addScaledVector(tmp.divideScalar(n).sub(f.pos).clampLength(0, 1), f.speed * 0.4);
     }
 
-    // hunters chase the player if they can eat them, with a give-up timer
-    const huntsPlayer = f.behavior === 'hunt' && dangerous && f.rest <= 0;
-    if (huntsPlayer && dist < 4.5 + hl(f) * 1.8) {
+    // hunters may chase the player if they can eat them. It is not automatic:
+    // every few seconds a hunter decides whether it is interested (more likely
+    // when you're close), it aims at where you were a moment ago plus some
+    // error, swims in surges rather than at a constant speed, turns slowly
+    // enough that a sharp dodge makes it overshoot, and gives up after a while.
+    const range = 4.5 + hl(f) * 1.8;
+    const huntsPlayer = f.behavior === 'hunt' && dangerous && f.rest <= 0 && dist < range;
+    if (!huntsPlayer) f.keen = false;
+    else {
+      f.think -= dt;
+      if (f.think <= 0) {
+        const close = 1 - dist / range; // 0 at the edge of its range, 1 on top of you
+        f.keen = game.rnd() < 0.35 + close * 0.5;
+        f.think = 1 + game.rnd() * 1.8;
+        if (f.keen) f.aimT = 0.25 + game.rnd() * 0.4; // a short "noticed you" delay before the first lunge
+      }
+    }
+    if (huntsPlayer && f.keen) {
       chasing = true;
-      const lead = p!.vel.clone().multiplyScalar(0.3);
-      tmp.copy(p!.pos).add(lead).sub(f.pos).normalize();
-      desired.copy(tmp).multiplyScalar(f.speed * 1.3);
-      f.dir = Math.sign(tmp.x) || f.dir;
+      f.aimT -= dt;
+      if (f.aimT <= 0) {
+        const err = 0.6 + hl(p!) * 1.2;
+        f.aim.set(
+          p!.pos.x + p!.vel.x * game.rnd() * 0.5 + (game.rnd() - 0.5) * err,
+          p!.pos.y + p!.vel.y * game.rnd() * 0.5 + (game.rnd() - 0.5) * err,
+        );
+        f.aimT = 0.35 + game.rnd() * 0.5;
+      }
+      tmp.copy(f.aim).sub(f.pos);
+      if (tmp.lengthSq() < 0.25) tmp.copy(p!.pos).sub(f.pos); // reached its aim point: look again
+      tmp.normalize();
+      const surge = 0.95 + 0.45 * Math.max(0, Math.sin(game.time * 3.6 + f.phase * 7)); // lunge, coast, lunge
+      desired.copy(tmp).multiplyScalar(f.speed * surge);
+      if (Math.abs(tmp.x) > 0.25) f.dir = Math.sign(tmp.x);
+      if (f.chase === 0) f.giveUp = 2.5 + game.rnd() * 2.5;
       f.chase += dt;
-      if (f.chase > 4.5) {
-        f.rest = 3.5;
+      if (f.chase > f.giveUp) {
+        f.rest = 2.5 + game.rnd() * 3.5;
         f.chase = 0;
+        f.keen = false;
+        if (game.rnd() < 0.5) f.dir = -f.dir; // sometimes it just turns away
       }
     } else if (f.behavior === 'hunt' && f.rest <= 0) {
       // otherwise snack on smaller fish nearby
@@ -273,7 +302,7 @@ export function updateNpcs(game: Game, dt: number) {
       }
     }
     if (f.inflate > 0.05) desired.multiplyScalar(1 - 0.7 * f.inflate); // puffed up = slow
-    f.vel.lerp(desired, Math.min(1, dt * (chasing ? 3 : 2.2)));
+    f.vel.lerp(desired, Math.min(1, dt * (chasing ? (f.keen ? 2 : 3) : 2.2)));
     f.pos.addScaledVector(f.vel, dt);
     f.pos.y = clamp(f.pos.y, -H / 2 + hb, H / 2 - hb);
     resolveRocks(game, f);

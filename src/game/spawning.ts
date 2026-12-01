@@ -85,6 +85,11 @@ export function addNpc(game: Game, sp: Species | null, x: number, y: number, dir
     jetDir: new THREE.Vector2(),
     chase: 0,
     rest: 0,
+    keen: false,
+    think: 0,
+    aim: new THREE.Vector2(),
+    aimT: 0,
+    giveUp: 4,
     dead: false,
   };
   npc.pos.set(x, y);
