@@ -16,7 +16,7 @@ A low-poly 2.5D take on Feeding Frenzy (PopCap, 2004). Three.js + TypeScript + V
 - **Golden herring** (`golden: true`): rare and fast. Eating it grows you a whole size, or finishes the level.
 - **Hazards:** jellyfish stun you. Mines drop in and explode on contact with any fish (see Mines).
 - **Lives:** you respawn at the top with a few seconds of invulnerability. Growth is kept, the frenzy is lost.
-- **Bonuses:** no deaths gives a Perfect bonus. `timeLimit` levels give a time bonus.
+- **Bonuses:** no deaths gives a Perfect bonus. Custom levels with a `timeLimit` give a time bonus (no campaign level is timed).
 
 ## World and camera
 - `world: [w, h]` is the playable water. It's larger than the screen, and `view` sets how tall the visible slice is.

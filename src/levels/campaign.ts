@@ -100,8 +100,8 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Frenzy Shallows', map: 'reef',
     chain: ['minnow', 'clownfish', 'surgeon', 'parrotfish', 'barracuda'], apex: 'shark',
-    events: { time: 140, bubbles: { starfish: 3, life: 1, speed: 3, stun: 2, fury: 4 }, bubbleRate: 0.12 },
-    intro: 'Fury bubbles everywhere and a short clock. Go wild.',
+    events: { bubbles: { starfish: 3, life: 1, speed: 3, stun: 2, fury: 4 }, bubbleRate: 0.12 },
+    intro: 'Fury bubbles everywhere. Go wild.',
   },
 
   // ---- City pier ------------------------------------------------------------
@@ -120,8 +120,8 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Rusty Pilings', map: 'pier',
     chain: ['pufferfish', 'catfish', 'cod', 'bass'], apex: 'greatwhite',
-    events: { mines: [3, 5], time: 200 },
-    intro: 'Race the clock under the pier. A great white cruises past now and then.',
+    events: { mines: [3, 5] },
+    intro: 'Hunt under the pier. A great white cruises past now and then.',
   },
   {
     name: 'Night Pier', map: 'pier',
@@ -158,7 +158,7 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Bottle Bay', map: 'swamp',
     chain: ['minnow', 'bass', 'snapper', 'barracuda'], apex: 'bullshark',
-    events: { plastic: 6, time: 200 },
+    events: { plastic: 6 },
     intro: 'Someone dumped a lot of bottles here. Bull sharks swim up into the swamp too.',
   },
   {
@@ -192,8 +192,8 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Buccaneer Bay', map: 'shipwreck',
     chain: ['boxfish', 'butterfly', 'dory', 'grouper'], apex: 'tigershark',
-    events: { mines: [3, 5], time: 180, oysters: 2 },
-    intro: 'A pirate wreck, a ticking clock and mines sinking from above.',
+    events: { mines: [3, 5], oysters: 2 },
+    intro: 'A pirate wreck with mines sinking from above.',
   },
   {
     name: 'Treasure Hunt', map: 'shipwreck',
@@ -204,13 +204,13 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Ghost Ship', map: 'shipwreck',
     chain: ['boxfish:violet', 'cod', ['dory', 'catfish'], 'barracuda', 'tuna'], apex: 'hammerhead',
-    events: { mines: [3, 5], time: 220, theme: { water: '#1d5a4e', deep: '#04140f', surface: '#3f8a72' } },
+    events: { mines: [3, 5], theme: { water: '#1d5a4e', deep: '#04140f', surface: '#3f8a72' } },
     intro: 'A greener, eerier wreck.',
   },
   {
     name: "Kraken's Wreck", map: 'shipwreck',
     chain: [['pufferfish', 'boxfish'], 'cod', 'dory', 'grouper', 'tuna'], apex: 'hammerhead',
-    events: { mines: [3, 5], oysters: 3, time: 240 },
+    events: { mines: [3, 5], oysters: 3 },
     intro: 'Mines and treasure in the last wreck.',
   },
 
@@ -257,7 +257,7 @@ export const CAMPAIGN: CampaignRow[] = [
     name: 'Meltdown Bay', map: 'wasteland',
     chain: ['pufferfish', 'catfish', 'cod', 'barracuda', 'tuna'], apex: 'greatwhite',
     events: {
-      mines: [4, 5], time: 220, bubbleRate: 0.07,
+      mines: [4, 5], bubbleRate: 0.07,
       bubbles: { starfish: 3, life: 1, speed: 2, stun: 1, fury: 1, bait: 2, mushroom: 4, rampage: 2 },
     },
     intro: 'Ground zero. Magic mushrooms bubble up everywhere: shrink the great white and eat it.',
@@ -311,8 +311,8 @@ export const CAMPAIGN: CampaignRow[] = [
   {
     name: 'Hadal Zone', map: 'trench',
     chain: ['anchovy', 'lantern', 'cod', 'angler', 'shark'], apex: 'greatwhite',
-    events: { volcanoes: 6, jellies: 2, time: 240 },
-    intro: 'The very bottom. Grow big enough to eat a shark before the clock runs out.',
+    events: { volcanoes: 6, jellies: 2 },
+    intro: 'The very bottom. Grow big enough to eat a shark.',
   },
 
   // ---- Sunken ruins (vast) ----------------------------------------------------------
