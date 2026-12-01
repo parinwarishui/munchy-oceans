@@ -87,7 +87,7 @@ export const CAMPAIGN: CampaignRow[] = [
   },
   {
     name: 'Puffer Panic', map: 'reef',
-    chain: ['pufferfish', 'wrasse', 'surgeon', 'parrotfish'], apex: 'tigershark',
+    chain: [['boxfish', 'pufferfish'], 'wrasse', 'surgeon', 'parrotfish'], apex: 'tigershark',
     events: { pufferBoost: true, pelicans: [16, 28] },
     intro: 'Pufferfish season. They puff up when you come at them head-on: wait for them to deflate.',
   },
@@ -119,7 +119,7 @@ export const CAMPAIGN: CampaignRow[] = [
   },
   {
     name: 'Rusty Pilings', map: 'pier',
-    chain: ['pufferfish', 'catfish', 'cod', 'bass'], apex: 'greatwhite',
+    chain: [['herring', 'pufferfish'], 'catfish', 'cod', 'bass'], apex: 'greatwhite',
     events: { mines: [3, 5] },
     intro: 'Hunt under the pier. A great white cruises past now and then.',
   },
@@ -163,7 +163,7 @@ export const CAMPAIGN: CampaignRow[] = [
   },
   {
     name: 'Bull Run', map: 'swamp',
-    chain: ['pufferfish', 'archerfish', 'gar', 'snapper', 'grouper'], apex: 'bullshark',
+    chain: [['minnow', 'pufferfish'], 'archerfish', 'gar', 'snapper', 'grouper'], apex: 'bullshark',
     events: { plastic: 5, pelicans: [12, 20], golden: true },
     intro: 'The deepest channel in the swamp, and the bull sharks know it.',
   },
@@ -171,15 +171,15 @@ export const CAMPAIGN: CampaignRow[] = [
   // ---- Kelp forest -----------------------------------------------------------
   {
     name: 'Kelp Shadows', map: 'kelp',
-    chain: ['cuttlefish', 'wrasse', 'cod'], apex: 'leopard',
+    chain: [['herring', 'cuttlefish'], 'wrasse', 'cod'], apex: 'leopard',
     events: { golden: true, jellies: 1 },
     intro: 'Cuttlefish squirt ink and jet away when you chase them. The kelp hides a lot.',
   },
   {
     name: 'Ink Cloud', map: 'kelp',
-    chain: [['cuttlefish', 'cuttlefish:pale'], 'wrasse', 'cod', 'grouper'], apex: 'leopard',
+    chain: [['anchovy', 'cuttlefish'], 'wrasse', 'cod', 'grouper'], apex: 'leopard',
     events: { jellies: 2, golden: true },
-    intro: 'Two kinds of cuttlefish and ink everywhere. Swim into a cloud and you wobble for a moment.',
+    intro: 'Cuttlefish and ink everywhere. Swim into a cloud and you wobble for a moment.',
   },
   {
     name: 'Deep Kelp', map: 'kelp',
@@ -223,7 +223,7 @@ export const CAMPAIGN: CampaignRow[] = [
   },
   {
     name: 'Crystal Grotto', map: 'cave',
-    chain: ['cuttlefish', 'lantern', 'dory', 'grouper'], apex: 'tigershark',
+    chain: [['minnow', 'cuttlefish'], 'lantern', 'dory', 'grouper'], apex: 'tigershark',
     events: { jellies: 4, golden: true },
     intro: 'Crystals light the grotto, and a tiger shark patrols it.',
   },
