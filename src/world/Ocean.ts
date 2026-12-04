@@ -22,7 +22,7 @@ import { buildTrench } from './maps/trench';
 import { buildSwamp } from './maps/swamp';
 import { buildWasteland } from './maps/wasteland';
 import type { Sway } from './shared';
-import { buildCaveShell, buildDome, buildLights, buildRays, buildSeabed, buildSnow, buildSurfaceAndSky, buildVents } from './skeleton';
+import { buildCaveShell, buildDome, buildLights, buildRays, buildSeabed, buildSnow, buildSurfaceAndSky, buildVents, buildNearWall } from './skeleton';
 
 export class Ocean {
   readonly group = new THREE.Group();
@@ -96,6 +96,7 @@ export class Ocean {
         buildSwamp(this);
         break;
     }
+    if (this.darkness > 0) buildNearWall(this);
     if (style.rays > 0) buildRays(this, style.rays);
     buildSnow(this);
     buildVents(this);

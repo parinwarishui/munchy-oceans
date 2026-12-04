@@ -270,3 +270,34 @@ export function buildCaveShell(ocean: Ocean) {
   wall.computeVertexNormals();
   ocean.mesh(wall, ocean.mat(rockC.clone().multiplyScalar(0.4).getStyle(), { side: THREE.DoubleSide }), [0, 0, -40]);
 }
+
+/**
+ * Dark maps (caves, trench): a rocky wall close behind the play area. The
+ * scenery's own lights are almost off there, so the wall is only seen where
+ * the light on your fish's lure reaches it: a pool of light on the rock that
+ * shows the bumps, ledges and boulders around you and fades out at its edges.
+ */
+export function buildNearWall(ocean: Ocean) {
+  const z0 = -6.5;
+  const base = new THREE.Color(ocean.th.rock).lerp(new THREE.Color('#8a8f99'), 0.35);
+  const wall = ocean.geo(new THREE.PlaneGeometry(ocean.spread * 2 + 40, ocean.H + 14, Math.round(ocean.spread * 1.4), Math.round(ocean.H * 1.2)).toNonIndexed());
+  const p = wall.getAttribute('position') as THREE.BufferAttribute;
+  const bump = (x: number, y: number) =>
+    Math.sin(x * 0.45 + y * 0.2) * 0.9 + Math.sin(y * 0.7 - x * 0.15) * 0.6 + Math.sin(x * 1.3 + y * 1.1) * 0.25;
+  for (let i = 0; i < p.count; i++) p.setZ(i, bump(p.getX(i), p.getY(i)) + (ocean.rnd() - 0.5) * 0.35);
+  const cols = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const c = base.clone().multiplyScalar(0.75 + ocean.rnd() * 0.4);
+    for (let k = 0; k < 3; k++) cols.set([c.r, c.g, c.b], (i + k) * 3);
+  }
+  wall.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  wall.computeVertexNormals();
+  ocean.mesh(wall, ocean.vcMat({ roughness: 1 }), [0, 0, z0]);
+  // ledges and boulders sticking out of the wall, so the light catches edges
+  const rockM = ocean.mat(base.clone().multiplyScalar(0.9).getStyle());
+  for (let x = -ocean.spread; x < ocean.spread; x += ocean.r(2.5, 5)) {
+    const y = ocean.r(ocean.bottom + 1, ocean.top - 1);
+    const s = ocean.r(0.7, 1.8);
+    ocean.mesh(G.ico0, rockM, [x, y, z0 + ocean.r(0.6, 1.4)], [s * ocean.r(1, 1.8), s, s * 0.8], [ocean.r(0, 3), ocean.r(0, 3), ocean.r(0, 3)]);
+  }
+}

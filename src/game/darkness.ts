@@ -25,6 +25,12 @@ export function setupDarkness(game: Game, theme: Theme) {
   fog.color.copy(water);
   // the light: bright near your fish, fading out over about a screen-half
   game.lureLight = new THREE.PointLight(LIGHT_COLOR, 0, 0, 2);
+  // a second, wider and softer light a little behind the fish: it reaches the
+  // rock wall behind you and paints a pool of light on it (see buildNearWall)
+  const wash = new THREE.PointLight(LIGHT_COLOR, 0, 0, 1.2);
+  wash.name = 'lureWash';
+  wash.position.z = -3.5;
+  game.lureLight.add(wash);
   game.dyn.add(game.lureLight);
 }
 
@@ -35,8 +41,11 @@ export function updateDarkness(game: Game) {
   const light = game.lureLight;
   if (!light) return;
   const p = game.player;
-  if (!p || !game.alive || !p.parts.root.visible) {
+  const wash = light.getObjectByName('lureWash') as THREE.PointLight;
+  // stays on while your fish blinks after a respawn (only off once you're eaten)
+  if (!p || !game.alive) {
     light.intensity = 0;
+    wash.intensity = 0;
     return;
   }
   const bulb = p.parts.root.getObjectByName('lureBulb');
@@ -45,5 +54,8 @@ export function updateDarkness(game: Game) {
   light.position.set(tmp.x, tmp.y, tmp.z + 1.2);
   // bigger fish light up more of the sea
   light.distance = 7.5 + p.size * 5;
-  light.intensity = (38 + p.size * 45) * (0.93 + 0.07 * Math.sin(game.time * 7.3) * Math.sin(game.time * 3.1));
+  const flicker = 0.93 + 0.07 * Math.sin(game.time * 7.3) * Math.sin(game.time * 3.1);
+  light.intensity = (38 + p.size * 45) * flicker;
+  wash.distance = 5 + p.size * 3.5;
+  wash.intensity = (4 + p.size * 4) * flicker;
 }
